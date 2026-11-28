@@ -256,6 +256,25 @@
   font-size: clamp(1.8rem, 8vw, 3.8rem);
   letter-spacing: -0.02em;
 }
+.flashcard-term.is-numbered {
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  text-align: left;
+  white-space: normal;
+}
+.flashcard-answer-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.3em;
+}
+.flashcard-answer-row + .flashcard-answer-row {
+  margin-top: 0.12em;
+}
+.flashcard-answer-text {
+  min-width: 0;
+  white-space: pre-wrap;
+}
 .flashcard-explanation,
 .flashcard-example {
   margin: 14px 0 0;

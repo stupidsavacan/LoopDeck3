@@ -63,6 +63,49 @@ function button(label: string): HTMLButtonElement {
 }
 
 describe('flashcard session rendering and lifecycle', () => {
+  const meanings = ['賛成する', '（主語の中で）意見が一致する', '（with ～）（気候，食べ物が）（～に）合う'];
+  it.each(['as_stored', 'front_to_back', 'back_to_front'] as const)('shows all canonical meanings with numbering for %s', (questionMode) => {
+    const vocabulary: InputQuestion = {
+      ...question, prompt: 'agree', answer: meanings[0],
+      acceptableAnswers: [...meanings.slice(1), meanings[0], '  '],
+      acceptedAnswers: [meanings[0]]
+    };
+    const original = JSON.stringify(vocabulary);
+    const session = createSession(module, [vocabulary], { ...settings, questionMode });
+    const presented = JSON.stringify(session.queue[0]);
+    setup(undefined, session);
+    const reverse = questionMode === 'back_to_front';
+    const meaningFace = container.querySelector(reverse ? '.flashcard-front' : '.flashcard-back')!;
+    const englishFace = container.querySelector(reverse ? '.flashcard-back' : '.flashcard-front')!;
+    expect([...meaningFace.querySelectorAll('.flashcard-answer-text')].map((node) => node.textContent)).toEqual(meanings);
+    expect([...meaningFace.querySelectorAll('.flashcard-answer-number')].map((node) => node.textContent)).toEqual(['①', '②', '③']);
+    expect(englishFace.querySelector('.flashcard-term')?.textContent).toBe('agree');
+    expect(englishFace.querySelector('.flashcard-answer-row')).toBeNull();
+    expect(JSON.stringify(vocabulary)).toBe(original);
+    expect(JSON.stringify(session.queue[0])).toBe(presented);
+  });
+
+  it('keeps one distinct answer unnumbered and does not split its punctuation', () => {
+    const vocabulary: InputQuestion = { ...question, answer: '①厳しい②厳格な', acceptableAnswers: ['①厳しい②厳格な'] };
+    setup(undefined, createSession(module, [vocabulary], { ...settings, questionMode: 'as_stored' }));
+    expect(container.querySelector('.flashcard-back .flashcard-term')?.textContent).toBe(vocabulary.answer);
+    expect(container.querySelector('.flashcard-back .flashcard-answer-row')).toBeNull();
+  });
+
+  it('uses the correct explicit side aliases without leaking the opposite side', () => {
+    const vocabulary: InputQuestion = {
+      ...question,
+      sides: {
+        front: { label: 'English', text: 'strict', acceptableAnswers: ['rigorous'] },
+        back: { label: '日本語', text: '厳しい', acceptableAnswers: ['厳格な'] }
+      },
+      supportedStudyModes: ['front_to_back', 'back_to_front']
+    };
+    setup(undefined, createSession(module, [vocabulary], { ...settings, questionMode: 'back_to_front' }));
+    expect([...container.querySelectorAll('.flashcard-front .flashcard-answer-text')].map((node) => node.textContent)).toEqual(['厳しい', '厳格な']);
+    expect([...container.querySelectorAll('.flashcard-back .flashcard-answer-text')].map((node) => node.textContent)).toEqual(['strict', 'rigorous']);
+  });
+
   it('uses the header slot for bookmarking, removes mid-session exit, and renders SVG judgment arrows', async () => {
     const { store } = setup();
     await vi.advanceTimersByTimeAsync(0);

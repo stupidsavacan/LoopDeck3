@@ -1,3 +1,4 @@
+import { flashcardMeaningNumber, getFlashcardFaceTerms } from '../core/flashcard';
 import type { Question } from '../core/models';
 import { getPresentedStudyPair, getStudyQuestionModeLabel } from '../core/questionPresentation';
 import type { QuizSession } from '../core/sessionEngine';
@@ -56,8 +57,19 @@ export function renderFlashcardFace(
   face.setAttribute('aria-hidden', String(!front));
   face.append(el('span', 'flashcard-side-label', side.label));
   const content = el('div', 'flashcard-content');
-  const text = el('p', 'flashcard-term', side.text);
-  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(side.text) || side.text.length > 45) text.classList.add('jp');
+  const original = session.choicePool.find((candidate) => candidate.id === question.id) ?? question;
+  const terms = getFlashcardFaceTerms(question, front, original, side.text);
+  const text = el('p', 'flashcard-term', terms.length === 1 ? terms[0] : undefined);
+  if (terms.length > 1) {
+    text.classList.add('is-numbered');
+    terms.forEach((term, index) => {
+      const row = el('span', 'flashcard-answer-row');
+      row.append(el('span', 'flashcard-answer-number', flashcardMeaningNumber(index)), el('span', 'flashcard-answer-text', term));
+      text.append(row);
+    });
+  }
+  const display = terms.join('\n');
+  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(display) || display.length > 45) text.classList.add('jp');
   if (front) {
     const image = renderQuestionImage(question, resolveImage);
     if (image) {
