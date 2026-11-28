@@ -208,7 +208,8 @@ for (const width of [412, 1280]) test(`flashcard tap swipe result retry and resu
   const pack = { packVersion: 1, packId: 'flashcard-qa', title: 'Cards', folders: [],
     modules: [{ id: 'flashcard-qa', title: 'カード学習', questionIds: ['fc-strict', 'fc-agree'] }],
     questions: [{ id: 'fc-strict', moduleId: 'flashcard-qa', type: 'input', prompt: 'strict', answer: '厳しい' },
-      { id: 'fc-agree', moduleId: 'flashcard-qa', type: 'input', prompt: 'agree', answer: '賛成する' }] };
+      { id: 'fc-agree', moduleId: 'flashcard-qa', type: 'input', prompt: 'agree', answer: '賛成する',
+        acceptableAnswers: ['（主語の中で）意見が一致する', '（with ～）（気候，食べ物が）（～に）合う', '賛成する'] }] };
   await go(page, 'import');
   await page.locator('input[type=file]').setInputFiles({ name: 'cards.loopdeck.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
   await page.getByRole('button', { name: 'この教材を取り込む', exact: true }).click();
@@ -359,6 +360,23 @@ for (const width of [412, 1280]) test(`flashcard tap swipe result retry and resu
   await expect(page.locator('.flashcard-position')).toHaveText('1 / 1');
   await expect(page.locator('.flashcard-counts')).toHaveText('知ってる 0 · 知らない 0');
   await wrap.press('Space'); await expect(wrap).toHaveClass(/is-flipped/);
+  const meaning = page.locator('.flashcard-back .flashcard-term');
+  await expect(meaning.locator('.flashcard-answer-text')).toHaveText([
+    '賛成する', '（主語の中で）意見が一致する', '（with ～）（気候，食べ物が）（～に）合う'
+  ]);
+  await expect(meaning.locator('.flashcard-answer-number')).toHaveText(['①', '②', '③']);
+  await page.evaluate(() => Promise.all(document.querySelector('.flashcard-inner').getAnimations().map(animation => animation.finished)));
+  await expect.poll(() => meaning.evaluate(term => {
+    const content = term.closest('.flashcard-content');
+    const r = term.getBoundingClientRect(), c = content.getBoundingClientRect();
+    const starts = [...term.querySelectorAll('.flashcard-answer-text')].map(row => row.getBoundingClientRect().left);
+    return {
+      centered: Math.abs((r.left + r.right - c.left - c.right) / 2) <= 2,
+      aligned: getComputedStyle(term).textAlign === 'left' && Math.max(...starts) - Math.min(...starts) <= 2,
+      noHorizontalOverflow: content.scrollWidth <= content.clientWidth + 1
+    };
+  })).toEqual({ centered: true, aligned: true, noHorizontalOverflow: true });
+  await page.screenshot({ path: info.outputPath(`flashcard-numbered-${width}.png`), fullPage: true });
   await wrap.press('ArrowRight');
   await expect(page.locator('.flashcard-donut-center')).toHaveText('100%知ってる');
   await expect(page.getByRole('button', { name: '知らないカードだけもう一度', exact: true })).toBeDisabled();

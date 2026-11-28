@@ -100,3 +100,7 @@ Do not title a pack `LEAP 201〜400` if it only contains questions 301〜400. Do
 - `example` and `explanation` follow the usage-example vs post-answer-explanation roles above.
 - `module.questionIds` exactly matches included `questions`.
 - standalone ranges use unique pack, module, and question IDs.
+
+### Flashcard display
+
+In flashcard study, the primary meaning and distinct `acceptableAnswers` are shown in source order as a numbered, left-aligned block centered on the card. A single meaning is displayed without added numbering. Automatic reversal uses the original canonical meanings for the card prompt, including mixed-language annotations. Existing punctuation within each meaning is preserved. This is display-only: Pack v1 data and quiz answer judging are unchanged; `acceptedAnswers` is not an additional display list.
