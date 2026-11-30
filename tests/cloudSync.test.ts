@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach, describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { LocalDatabase } from '../src/storage/indexedDb';
 import { StudyRepository } from '../src/storage/studyRepository';
 import { CloudStore } from '../src/cloud/store';
@@ -10,6 +10,8 @@ import type { SyncJob } from '../src/storage/cloudRecords';
 import { contentFingerprint } from '../src/packs/contentFingerprint';
 import { SyncEngine } from '../src/cloud/engine';
 const databases: LocalDatabase[] = [];
+// Exercise the retained sync implementation independently of the shipped pause.
+vi.stubEnv('VITE_CLOUD_SYNC_ENABLED', 'true');
 function context() {
   const db = new LocalDatabase('cloud-test-' + crypto.randomUUID());
   databases.push(db);

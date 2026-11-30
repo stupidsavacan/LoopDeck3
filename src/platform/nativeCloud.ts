@@ -1,6 +1,7 @@
 import type { SyncJob, PackSyncState } from '../storage/cloudRecords';
 import type { LocalDatabase } from '../storage/indexedDb';
 import { CloudHttpError, type CloudRevision } from '../cloud/api';
+import { isCloudSyncEnabled } from '../cloud/availability';
 interface NativeCloud {
   origin(): string;
   token(): string;
@@ -16,6 +17,7 @@ interface NativeCloud {
   ack(op: string): string;
 }
 export function nativeCloud(): NativeCloud | undefined {
+  if (!isCloudSyncEnabled()) return;
   return (globalThis as typeof globalThis & { LoopDeckCloud?: NativeCloud }).LoopDeckCloud;
 }
 export const NATIVE_TOKEN_REFERENCE = '@android-keystore';

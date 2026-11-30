@@ -9,7 +9,7 @@ const check=(name,fn)=>Promise.resolve().then(fn).then(()=>{evidence.push({name,
 await mkdir('tests/.generated',{recursive:true});
 await build({entryPoints:['tests/worker.ts'],outfile:'tests/.generated/worker.mjs',bundle:true,format:'esm',platform:'browser',target:'es2022'});
 const studyOrigin='https://loopdeck-study.salmon1124.chatgpt.site';
-const mf=new Miniflare({modules:true,scriptPath:'tests/.generated/worker.mjs',compatibilityDate:'2026-05-15',d1Databases:{DB:'sync-test'},r2Buckets:['BUCKET'],bindings:{SYNC_PASSPHRASE:'local-fixture-only',ALLOWED_ORIGINS:'https://appassets.androidplatform.net, '+studyOrigin,ALLOW_NULL_ORIGIN:'true'}});
+const mf=new Miniflare({modules:true,scriptPath:'tests/.generated/worker.mjs',compatibilityDate:'2026-05-15',d1Databases:{DB:'sync-test'},r2Buckets:['BUCKET'],bindings:{SYNC_ENABLED:'true',SYNC_PASSPHRASE:'local-fixture-only',ALLOWED_ORIGINS:'https://appassets.androidplatform.net, '+studyOrigin,ALLOW_NULL_ORIGIN:'true'}});
 const db=await mf.getD1Database('DB'),bucket=await mf.getR2Bucket('BUCKET');
 for(const f of (await readdir('drizzle')).filter(f=>f.endsWith('.sql')).sort())for(const sql of (await readFile('drizzle/'+f,'utf8')).split('--> statement-breakpoint'))if(sql.trim())await db.prepare(sql).run();
 let token;
@@ -24,6 +24,17 @@ async function zip(title='Pack',id='test-pack',targetSize=0,date=new Date('2026-
 async function upload(bytes,op=randomUUID(),id='test-pack'){return api('/packs/'+id+'/revisions',{method:'POST',headers:{'content-type':'application/zip','idempotency-key':op},body:bytes});}
 let first;
 try{
+ await check('server defaults paused and rejects health/auth/pack writes before storage access',async()=>{
+  for(const enabled of [undefined,'false']){
+   const paused=new Miniflare({modules:true,scriptPath:'tests/.generated/worker.mjs',compatibilityDate:'2026-05-15',bindings:{ALLOW_NULL_ORIGIN:'true',...(enabled===undefined?{}:{SYNC_ENABLED:enabled})}});
+   try{
+    for(const [path,method]of [['/health','GET'],['/auth/login','POST'],['/auth/logout-all','POST'],['/packs','GET'],['/packs/p/revisions','POST'],['/packs/p/restore','POST']]){
+     const r=await paused.dispatchFetch('https://sync.test/api/v1'+path,{method,headers:{Origin:'null',Authorization:'Bearer '+'a'.repeat(64)}});
+     assert.equal(r.status,503);assert.deepEqual(await r.json(),{error:'sync_disabled'});assert.equal(r.headers.get('cache-control'),'no-store');
+    }
+   }finally{await paused.dispose();}
+  }
+ });
  await check('CORS null, Android and separate study Site; exact origins only and authentication retained',async()=>{
   for(const origin of ['null','https://appassets.androidplatform.net',studyOrigin]){
    const r=await mf.dispatchFetch('https://sync.test/api/v1/packs',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type,idempotency-key,x-content-fingerprint,if-none-match'}});assert.equal(r.status,204);assert.equal(r.headers.get('access-control-allow-origin'),origin);assert.equal(r.headers.get('vary'),'Origin');

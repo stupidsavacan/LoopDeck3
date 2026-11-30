@@ -1,3 +1,5 @@
+import { isCloudSyncEnabled, CLOUD_SYNC_PAUSED_MESSAGE } from './availability';
+
 export interface CloudRevision {
   packId: string;
   revision: number;
@@ -54,6 +56,7 @@ export class CloudApi {
       throw new Error('APIにはHTTPSのオリジンだけを指定してください。');
   }
   async request(path: string, options: RequestInit = {}): Promise<Response> {
+    if (!isCloudSyncEnabled()) throw new Error(CLOUD_SYNC_PAUSED_MESSAGE);
     const headers = new Headers(options.headers);
     if (this.token) headers.set('Authorization', `Bearer ${this.token}`);
     const controller = new AbortController(),

@@ -37,6 +37,7 @@ android {
         versionName = providers.gradleProperty("appVersionName").orElse("0.3.1").get()
         resValue("string", "app_name", "LoopDeck3")
         testInstrumentationRunner = "com.loopdeck3.app.ReleaseSmokeInstrumentation"
+        buildConfigField("boolean", "CLOUD_SYNC_ENABLED", providers.gradleProperty("cloudSyncEnabled").orElse("false").get().toBooleanStrict().toString())
         val syncOrigin = providers.gradleProperty("syncApiOrigin").orElse("").get()
         check(syncOrigin.isEmpty() || syncOrigin.matches(Regex("https://[a-z0-9-]+\\.[a-z0-9-]+\\.chatgpt\\.site"))) { "syncApiOrigin must be an approved Sites HTTPS origin" }
         buildConfigField("String", "SYNC_API_ORIGIN", "\"$syncOrigin\"")

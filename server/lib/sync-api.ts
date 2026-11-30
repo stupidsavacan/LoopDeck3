@@ -1,6 +1,7 @@
 import { contentFingerprint, sha256, importLoopDeckZip } from '../generated/pack-protocol.mjs';
 
 export interface SyncEnv {
+  SYNC_ENABLED?: string;
   DB?: D1Database;
   BUCKET?: R2Bucket;
   SYNC_PASSPHRASE?: string;
@@ -242,6 +243,7 @@ export async function syncApi(request: Request, env: SyncEnv, ctx?: { waitUntil(
       headers.set('Access-Control-Max-Age', '60');
       return new Response(null, { status: 204, headers });
     }
+    if (env.SYNC_ENABLED !== 'true') fail(503, 'sync_disabled');
     if (!env.DB || !env.BUCKET || !env.SYNC_PASSPHRASE) fail(503, 'not_configured');
     const db = env.DB!,
       bucket = env.BUCKET!,

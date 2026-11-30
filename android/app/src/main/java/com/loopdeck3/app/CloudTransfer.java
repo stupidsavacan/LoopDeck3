@@ -19,6 +19,7 @@ final class CloudTransfer {
     private CloudTransfer(String origin, String token, android.net.Network network) { this.origin = origin; this.token = token; this.network = network; }
     CloudTransfer on(android.net.Network wifi) { return new CloudTransfer(origin, token, wifi); }
     private HttpsURLConnection open(String path, String method) throws Exception {
+        if (!BuildConfig.CLOUD_SYNC_ENABLED) throw new IllegalStateException("Cloud sync is temporarily disabled");
         String url = origin + "/api/v1" + path;
         if (!CloudPolicy.permits(BuildConfig.SYNC_API_ORIGIN, url, method)) throw new SecurityException("Cloud URL rejected");
         // Pin large background transfers to the selected Wi-Fi network. A

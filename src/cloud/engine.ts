@@ -5,15 +5,16 @@ import { validateActivePackIdentities } from '../packs/packValidator';
 import { loadBuiltinPacks } from '../packs/builtinLoader';
 import { CloudApi, CloudHttpError, type CloudRevision } from './api';
 import { CloudStore, type StagedPack } from './store';
+import { isCloudSyncEnabled } from './availability';
 import type { StudyRepository } from '../storage/studyRepository';
 import { mirrorNative, stageNative, nativeReceipt, nativeDownload, nativeCloud } from '../platform/nativeCloud';
-export type SyncStatus = 'offline' | 'syncing' | 'ready' | 'waiting' | 'error' | 'authentication';
+export type SyncStatus = 'disabled' | 'offline' | 'syncing' | 'ready' | 'waiting' | 'error' | 'authentication';
 class CloudApplyFailure extends Error {}
 export class SyncEngine {
   private busy = false;
   private owner = crypto.randomUUID();
   private timer: ReturnType<typeof setInterval> | undefined;
-  status: SyncStatus = 'offline';
+  status: SyncStatus = isCloudSyncEnabled() ? 'offline' : 'disabled';
   error = '';
   private listeners = new Set<() => void>();
   constructor(
@@ -36,6 +37,10 @@ export class SyncEngine {
     for (const listener of this.listeners) listener();
   }
   start(): () => void {
+    if (!isCloudSyncEnabled()) {
+      this.report('disabled');
+      return () => {};
+    }
     const trigger = () => {
       void mirrorNative(this.store.db)
         .then(() => this.tick())
@@ -57,6 +62,10 @@ export class SyncEngine {
     };
   }
   async tick(): Promise<void> {
+    if (!isCloudSyncEnabled()) {
+      this.report('disabled');
+      return;
+    }
     if (this.busy) return;
     this.busy = true;
     let sessionToken: string | undefined;
@@ -176,6 +185,7 @@ export class SyncEngine {
     if (stagedNative) nativeCloud()?.discard(stagedNative.key);
   }
   async applyStaged(): Promise<void> {
+    if (!isCloudSyncEnabled()) return;
     if (!this.canApply() || !(await this.store.settings())?.token) return;
     const failures: string[] = [];
     for (const staged of await this.store.db.all<StagedPack>('cloudStaging')) {
