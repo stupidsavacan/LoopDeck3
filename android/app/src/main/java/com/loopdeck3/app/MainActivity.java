@@ -271,8 +271,9 @@ public class MainActivity extends Activity {
         }
 
         webView.addJavascriptInterface(new LoopDeckBridge(), "LoopDeck3Host");
-        webView.addJavascriptInterface(new CloudBridge(this), "LoopDeckCloud");
+        if (BuildConfig.CLOUD_SYNC_ENABLED) webView.addJavascriptInterface(new CloudBridge(this), "LoopDeckCloud");
         CloudWorker.schedule(this);
+        final String syncOrigin = BuildConfig.CLOUD_SYNC_ENABLED ? BuildConfig.SYNC_API_ORIGIN : "";
         final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
@@ -283,12 +284,12 @@ public class MainActivity extends Activity {
                 if (local != null) {
                     Map<String, String> headers = new HashMap<>();
                     if (local.getResponseHeaders() != null) headers.putAll(local.getResponseHeaders());
-                    String connect = BuildConfig.SYNC_API_ORIGIN.isEmpty() ? "'none'" : BuildConfig.SYNC_API_ORIGIN;
+                    String connect = syncOrigin.isEmpty() ? "'none'" : syncOrigin;
                     headers.put("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src " + connect + "; object-src 'none'; base-uri 'none'; form-action 'none'");
                     local.setResponseHeaders(headers);
                     return local;
                 }
-                if (!request.isForMainFrame() && CloudPolicy.permits(BuildConfig.SYNC_API_ORIGIN, request.getUrl().toString(), request.getMethod())) return null;
+                if (!request.isForMainFrame() && CloudPolicy.permits(syncOrigin, request.getUrl().toString(), request.getMethod())) return null;
                 return local != null ? local : new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", null, new ByteArrayInputStream(new byte[0]));
             }
             @Override

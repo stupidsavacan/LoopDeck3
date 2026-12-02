@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 test('cloud initial setup persists exclusions and never uploads unselected existing packs',async({page},info)=>{
+ test.skip(process.env.QA_CLOUD_SYNC_ENABLED!=='true','Cloud sync is paused in default builds; use an explicit enabled QA build for this protocol test.');
  test.skip(!process.env.QA_BASE_URL,'Run against loopback HTTP preview; this test does not verify file:// CORS.');
  const errors=[],uploads=[];page.on('pageerror',e=>errors.push(e.message));
  const revision=id=>({packId:id,revision:1,title:'Cloud '+id,questions:1,size:100,sha256:'1'.repeat(64),contentFingerprint:'2'.repeat(64),committedAt:'2026-10-22T00:00:00Z'});

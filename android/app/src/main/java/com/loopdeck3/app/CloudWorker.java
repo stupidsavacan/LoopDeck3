@@ -15,9 +15,13 @@ import java.util.concurrent.TimeUnit;
 public final class CloudWorker extends Worker {
     public CloudWorker(@NonNull Context context, @NonNull WorkerParameters parameters) { super(context, parameters); }
     static void schedule(Context c) {
-        if (BuildConfig.SYNC_API_ORIGIN.isEmpty()) return;
-        Constraints constraints = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
         WorkManager manager = WorkManager.getInstance(c);
+        if (!BuildConfig.CLOUD_SYNC_ENABLED || BuildConfig.SYNC_API_ORIGIN.isEmpty()) {
+            manager.cancelUniqueWork("loopdeck-cloud-now");
+            manager.cancelUniqueWork("loopdeck-cloud-periodic");
+            return;
+        }
+        Constraints constraints = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
         manager.enqueueUniqueWork("loopdeck-cloud-now", ExistingWorkPolicy.KEEP, new OneTimeWorkRequest.Builder(CloudWorker.class)
                 .setConstraints(constraints).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).build());
         manager.enqueueUniquePeriodicWork("loopdeck-cloud-periodic", ExistingPeriodicWorkPolicy.KEEP, new PeriodicWorkRequest.Builder(CloudWorker.class, 15, TimeUnit.MINUTES)
@@ -40,6 +44,7 @@ public final class CloudWorker extends Worker {
         return CloudFiles.unresolved(getApplicationContext(), state, packId);
     }
     @NonNull @Override public Result doWork() {
+        if (!BuildConfig.CLOUD_SYNC_ENABLED) return Result.success();
         // Periodic and immediate WorkRequests can overlap. One OS-backed lease
         // protects staging files and operation ordering, including process death.
         try (java.io.RandomAccessFile file = new java.io.RandomAccessFile(CloudFiles.file(getApplicationContext(), "worker.lock"), "rw");

@@ -4,6 +4,7 @@ import { LocalDatabase } from '../src/storage/indexedDb';
 import { CloudStore } from '../src/cloud/store';
 import { nativeCloud, NATIVE_TOKEN_REFERENCE, stageNative, mirrorNative } from '../src/platform/nativeCloud';
 import type { SyncJob } from '../src/storage/cloudRecords';
+vi.stubEnv('VITE_CLOUD_SYNC_ENABLED', 'true');
 afterEach(() => vi.unstubAllGlobals());
 it('stores only a Keystore reference in Android IndexedDB and preserves outbox on logout', async () => {
   let secret = '';

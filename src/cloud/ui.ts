@@ -6,7 +6,9 @@ import { CloudStore } from './store';
 import { SyncEngine } from './engine';
 import type { StudyRepository } from '../storage/studyRepository';
 import { nativeCloud } from '../platform/nativeCloud';
+import { isCloudSyncEnabled, CLOUD_SYNC_PAUSED_MESSAGE } from './availability';
 const labels = {
+  disabled: '一時停止中',
   offline: '未接続',
   syncing: '同期中',
   ready: '同期済み',
@@ -57,6 +59,13 @@ export function mountCloudSync(store: CloudStore, repository: StudyRepository, e
     }
   };
   async function show() {
+    if (!isCloudSyncEnabled()) {
+      if (active) content.replaceChildren(
+        el('h2', 'cloud-sync-title', 'クラウド教材同期'),
+        el('p', 'cloud-sync-note', CLOUD_SYNC_PAUSED_MESSAGE)
+      );
+      return;
+    }
     const settings = await store.settings();
     if (!active) return;
     content.replaceChildren(
