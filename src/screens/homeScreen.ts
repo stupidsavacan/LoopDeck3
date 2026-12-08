@@ -95,23 +95,11 @@ function dueTodayByModule(cards: ReviewCard[], now: Date): Map<string, number> {
   return new Map([...questionsByModule].map(([moduleId, ids]) => [moduleId, ids.size]));
 }
 
-/** Entry points that are not study itself: materials, PDF worksheets and diagnostics. */
+/** Diagnostics stay on home; materials, data and PDF worksheets live in the 教材 tab. */
 function renderHomeTools(navigation: Navigation): HTMLElement[] {
-  const tools = el('details', 'home-tools management-card');
-  tools.dataset.homeManagement = 'true';
-  tools.append(el('summary', 'home-tools-summary', '教材・データ・PDF'));
-  const body = el('div', 'home-tools-body');
-  const actions = el('div', 'update-actions');
-  const materials = button('教材とデータを開く', 'tool-link');
-  materials.onclick = navigation.import;
-  const worksheet = button('PDFプリントを作る', 'tool-link secondary');
-  worksheet.onclick = navigation.pdfWorksheet;
-  actions.append(materials, worksheet);
-  body.append(actions);
-  tools.append(body);
   const diagnostics = button(`LoopDeck3 v${version} · 診断`, 'version-trigger');
   diagnostics.onclick = navigation.debugLog;
-  return [tools, diagnostics];
+  return [diagnostics];
 }
 
 export function renderHomeScreen(context: ScreenContext): void {

@@ -932,7 +932,7 @@ body {
 .bottom-nav {
   z-index: 1200;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 6px;
   border: 1px solid rgba(207, 212, 222, 0.92);

@@ -13,7 +13,7 @@ import { renderPdfWorksheetScreen } from '../screens/pdfWorksheetScreen';
 import { renderDebugLogScreen } from '../screens/debugLogScreen';
 import { disposeInlineQuizzes } from '../screens/inlineQuiz';
 import { disposeFlashcardSessions } from '../screens/flashcardSession';
-import { renderBottomNav } from '../ui/bottomNav';
+import { isBottomNavSection, renderBottomNav } from '../ui/bottomNav';
 import { renderLoading } from '../ui/loading';
 import { RouteRenderCoordinator, type RouteRenderLease } from '../ui/routeRenderGuard';
 import { navigationFor, parseRoute, routeHash, type AppRoute, type ScreenContext, type Navigation } from './context';
@@ -213,12 +213,7 @@ export class StudyApplication {
   private appendShell(route: AppRoute, navigation: Navigation): void {
     if (route.name === 'module' || route.name === 'today' || route.name === 'exam' || route.name === 'debugLog') return;
     this.root.append(
-      renderBottomNav(
-        route.name === 'home' || route.name === 'review' || route.name === 'graphs' ? route.name : undefined,
-        navigation.home,
-        navigation.review,
-        navigation.graphs
-      )
+      renderBottomNav(isBottomNavSection(route.name) ? route.name : undefined, navigation)
     );
   }
 }

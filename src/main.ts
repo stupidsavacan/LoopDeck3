@@ -12,6 +12,7 @@ import { StudyRepository } from './storage/studyRepository';
 import { CloudStore } from './cloud/store';
 import { SyncEngine } from './cloud/engine';
 import { mountCloudSync } from './cloud/ui';
+import { isCloudSyncEnabled } from './cloud/availability';
 import { parseRoute } from './app/context';
 const root = document.querySelector<HTMLElement>('#app');
 if (!root) throw new Error('Missing #app root.');
@@ -27,7 +28,8 @@ const syncEngine = new SyncEngine(
   undefined,
   (work) => application.applyCatalogUpdate(work)
 );
-mountCloudSync(cloudStore, repository, syncEngine);
+// The cloud trigger is hidden while sync is paused; it returns with VITE_CLOUD_SYNC_ENABLED=true.
+if (isCloudSyncEnabled()) mountCloudSync(cloudStore, repository, syncEngine);
 syncEngine.start();
 addEventListener('hashchange', () => {
   void syncEngine.tick();
