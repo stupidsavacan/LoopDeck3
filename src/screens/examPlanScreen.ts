@@ -5,6 +5,7 @@ import { indexCardsByQuestion } from '../core/mastery';
 import { activeReviewCards } from '../core/todayPlan';
 import { getActiveModules, getActiveQuestions } from '../packs/packResolver';
 import { isValidExamDate, readExamSetting, writeExamSetting, type ExamSetting } from '../storage/examPlans';
+import { readLibraryLayout } from '../storage/libraryLayout';
 import { button, clear, el, toast } from '../ui/dom';
 import { appendIconLabel } from '../ui/icons';
 
@@ -68,7 +69,7 @@ export async function renderExamPlanScreen(context: ScreenContext & { folderId: 
 
   const questions = getActiveQuestions(catalog);
   const modules = getActiveModules(catalog).filter((module) => module.questionIds.length > 0);
-  const folder = examFolders(catalog.packs, modules).find((item) => item.id === folderId);
+  const folder = examFolders(catalog.packs, modules, readLibraryLayout()).find((item) => item.id === folderId);
   const cardsByQuestion = indexCardsByQuestion(activeReviewCards(cards, new Map(questions.map((question) => [question.id, question]))));
 
   clear(root);

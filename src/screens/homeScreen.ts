@@ -15,7 +15,9 @@ import { createUiIcon, iconNameForModule } from '../ui/icons';
 import { moduleMeta } from '../ui/modulePresentation';
 import { renderTodayHero, renderTodayHeroLoading } from '../ui/todayHero';
 import { openWeeklyStory } from '../ui/weeklyStory';
-import { buildHomeFolders, homeModuleMatches, type HomeFolder } from './homeFolders';
+import { buildHomeFolders, homeModuleMatches, type HomeFolder } from '../core/homeFolders';
+import { openHomeOrganizer } from './homeOrganizer';
+import { readLibraryLayout } from '../storage/libraryLayout';
 import {
   AUTO_RESUME_KEY,
   LAST_MODULE_KEY as HOME_LAST_MODULE_KEY,
@@ -112,7 +114,8 @@ export function renderHomeScreen(context: ScreenContext): void {
 
   const visibleModules = getActiveModules(packView).filter((module) => module.questionIds.length > 0);
   const modulesById = new Map(visibleModules.map((module) => [module.id, module]));
-  const homeFolders = buildHomeFolders(packView.packs, visibleModules);
+  const layout = readLibraryLayout();
+  const homeFolders = buildHomeFolders(packView.packs, visibleModules, layout);
 
   const screen = el('main', 'screen home-screen');
   let hero = renderTodayHeroLoading();
@@ -138,7 +141,12 @@ export function renderHomeScreen(context: ScreenContext): void {
   }
   syncViewButtons();
   viewToggle.append(...viewButtons.map(([, option]) => option));
-  shelfHeading.append(el('h2', 'home-section-heading', '自分で選ぶ'), viewToggle);
+  const organize = button('整理', 'library-organize');
+  organize.setAttribute('aria-label', '教材とフォルダを整理');
+  organize.onclick = () => openHomeOrganizer({ context, screen, heading: shelfHeading, list });
+  const shelfActions = el('div', 'home-section-actions');
+  shelfActions.append(viewToggle, organize);
+  shelfHeading.append(el('h2', 'home-section-heading', '自分で選ぶ'), shelfActions);
   const progressByModule = new Map<string, ModuleProgress>();
   const examLabels = new Map<string, string>();
   const progressNodes = new Map<string, HTMLElement[]>();
@@ -339,7 +347,7 @@ export function renderHomeScreen(context: ScreenContext): void {
     const questions = getActiveQuestions(packView);
     const activeCards = activeReviewCards(cards, new Map(questions.map((question) => [question.id, question])));
     const cardsByQuestion = indexCardsByQuestion(activeCards);
-    const folders = examFolders(packView.packs, visibleModules);
+    const folders = examFolders(packView.packs, visibleModules, layout);
     const examSettings = readExamSettings();
     for (const folder of folders) {
       const setting = examSettings[folder.id];

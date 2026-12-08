@@ -1,7 +1,8 @@
 import { loadBuiltinPacks } from '../packs/builtinLoader';
-import { resolveActivePacks, type ResolvedPackView } from '../packs/packResolver';
+import { resolveActivePacks, withModuleTitles, type ResolvedPackView } from '../packs/packResolver';
 import { createQuestionImageAssetResolver } from '../packs/packAssetResolver';
 import { studyStore, type StudyRepository } from '../storage/studyRepository';
+import { readLibraryLayout } from '../storage/libraryLayout';
 import { renderHomeScreen } from '../screens/homeScreen';
 import { renderModuleScreen } from '../screens/moduleScreen';
 import { renderTodayScreen } from '../screens/todayScreen';
@@ -137,13 +138,15 @@ export class StudyApplication {
     this.navigate(route);
   };
 
-  private context(lease: RouteRenderLease): ScreenContext {
+  private context(lease: RouteRenderLease, route: AppRoute): ScreenContext {
     return {
       root: this.root,
       store: this.store,
-      catalog: this.catalog,
-      navigation: navigationFor((route) => {
-        if (this.active && lease.isCurrent()) this.navigate(route);
+      // Study screens show the user's own module names. The 教材 tab compares and writes
+      // pack-owned modules, so it keeps the packs' titles.
+      catalog: route.name === 'import' ? this.catalog : withModuleTitles(this.catalog, readLibraryLayout().moduleTitles),
+      navigation: navigationFor((next) => {
+        if (this.active && lease.isCurrent()) this.navigate(next);
       }),
       resolveImage: createQuestionImageAssetResolver(this.catalog, this.store),
       isCurrent: () => this.active && lease.isCurrent(),
@@ -169,7 +172,7 @@ export class StudyApplication {
         this.catalogLoaded = true;
       }
       if (!current()) return;
-      const context = this.context(lease);
+      const context = this.context(lease, route);
       switch (route.name) {
         case 'home':
           renderHomeScreen(context);

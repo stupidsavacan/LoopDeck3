@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LoopDeckPack, ModuleInfo } from '../src/core/models';
-import { buildHomeFolders, homeModuleMatches } from '../src/screens/homeFolders';
+import { buildHomeFolders, homeModuleMatches } from '../src/core/homeFolders';
 
 function module(overrides: Partial<ModuleInfo> & Pick<ModuleInfo, 'id' | 'title'>): ModuleInfo {
   return {

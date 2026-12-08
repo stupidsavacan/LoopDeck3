@@ -1,5 +1,6 @@
 import type { Attempt, QuizAnswerSource, LoopDeckPack, ReviewCard, ReviewLog } from '../core/models';
 import type { CorrectRating } from '../core/scheduler';
+import type { LibraryLayout } from '../core/libraryLayout';
 import type { ImportedPackAsset } from '../packs/packTypes';
 
 export interface StoredPackAsset extends ImportedPackAsset {
@@ -16,6 +17,8 @@ export interface StudyBackup {
   importedPackAssets?: StoredPackAsset[];
   reviewCards?: ReviewCard[];
   reviewLogs?: ReviewLog[];
+  /** The home shelf's user folders and display names. Absent in backups from before issue #58. */
+  libraryLayout?: LibraryLayout;
 }
 
 export type BackupImportMode = 'merge' | 'replace';
