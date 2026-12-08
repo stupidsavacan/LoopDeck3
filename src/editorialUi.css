@@ -4033,6 +4033,50 @@ summary:focus-visible {
   color: var(--editorial-ink);
 }
 
+/* A missed English sentence: the model sentence with the learner's own words folded in. */
+.result .sentence-diff {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--editorial-surface);
+  color: var(--editorial-ink);
+}
+
+.sentence-diff-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--editorial-subtle);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.sentence-diff-line {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.sentence-diff-line :is(ins, del) {
+  padding: 1px 4px;
+  border-radius: 5px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.sentence-diff-line ins {
+  background: var(--editorial-success-soft);
+  color: var(--editorial-success-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sentence-diff-line del {
+  background: var(--editorial-danger-soft);
+  color: var(--editorial-danger-ink);
+  text-decoration-thickness: 1.5px;
+}
+
 /* Empty states: a quiet left-aligned line inside the card, no inner gray box. */
 :is(.graphs-screen, .review-screen) .empty,
 :is(.graphs-screen, .review-screen) .empty-state {
