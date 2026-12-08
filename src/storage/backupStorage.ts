@@ -8,6 +8,8 @@ import type { BackupImportMode } from './storageTypes';
 import { retiredQuestionIds, retireQuestionLearningState } from './packLearningState';
 import type { StoredPackAsset } from './storageTypes';
 import { writeNewContentEpoch } from './packEpoch';
+import { mergeLibraryLayouts, type LibraryLayout } from '../core/libraryLayout';
+import { readLibraryLayout, writeLibraryLayout } from './libraryLayout';
 
 const cardKey = (card: ReviewCard): string => JSON.stringify([card.questionId, card.questionMode ?? 'as_stored']);
 
@@ -146,4 +148,16 @@ export async function importBackup(database: LocalDatabase, rawBackup: unknown, 
     throw restoreError ?? error;
   }
   if (mode === 'replace') clearBrowserStudyState();
+  restoreLibraryLayout(backup.libraryLayout, mode);
+}
+
+/**
+ * The shelf layout lives in browser storage, so it follows a committed restore.
+ * Replace takes the backup's layout; merge keeps current folders and names and adds new ones.
+ * Backups from before the layout existed leave the current layout as it is.
+ */
+function restoreLibraryLayout(incoming: LibraryLayout | undefined, mode: BackupImportMode): void {
+  if (!incoming) return;
+  const next = mode === 'replace' ? incoming : mergeLibraryLayouts(readLibraryLayout(), incoming);
+  if (!writeLibraryLayout(next)) console.warn('The restored home folder layout could not be saved in this browser.');
 }

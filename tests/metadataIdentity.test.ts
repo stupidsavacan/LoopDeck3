@@ -6,7 +6,7 @@ import { filterStudyQuestions, listQuestionCategories } from '../src/core/sessio
 import { encodeStudyCategory } from '../src/core/studyCategory';
 import { resolveActivePacks } from '../src/packs/packResolver';
 import { validatePack } from '../src/packs/packValidator';
-import { buildHomeFolders } from '../src/screens/homeFolders';
+import { buildHomeFolders } from '../src/core/homeFolders';
 import { renderHomeScreen } from '../src/screens/homeScreen';
 import { defaultStudySettings } from '../src/core/studySettings';
 import { renderModuleScreen } from '../src/screens/moduleScreen';

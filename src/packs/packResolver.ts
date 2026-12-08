@@ -78,6 +78,30 @@ export function resolveActivePacks(packs: LoopDeckPack[]): ResolvedPackView {
   };
 }
 
+/**
+ * The display view: active modules carry the user's own names (library layout) and keep the
+ * pack's title in `originalTitle`. Packs, question lookups and module ids are untouched, so the
+ * result is for showing and studying only; code that compares or writes pack-owned modules
+ * must use the raw view. Accepts a raw or an earlier display view.
+ */
+export function withModuleTitles(view: ResolvedPackView, titles: Readonly<Record<string, string>>): ResolvedPackView {
+  const sourceOf = (module: ModuleInfo): ModuleInfo => {
+    if (module.originalTitle === undefined) return module;
+    const { originalTitle, ...rest } = module;
+    return { ...rest, title: originalTitle };
+  };
+  let changed = false;
+  const modules = view.modules.map((module) => {
+    const source = sourceOf(module);
+    const title = Object.prototype.hasOwnProperty.call(titles, source.id) ? titles[source.id] : undefined;
+    const next = title && title !== source.title ? { ...source, title, originalTitle: source.title } : source;
+    if (next !== module) changed = true;
+    return next;
+  });
+  if (!changed) return view;
+  return { ...view, modules, moduleById: new Map(modules.map((module) => [module.id, module])) };
+}
+
 export function getActivePacks(view: ResolvedPackView): LoopDeckPack[] {
   return view.packs;
 }

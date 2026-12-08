@@ -16,6 +16,7 @@ import { validatePack, validateActivePackIdentities } from '../packs/packValidat
 import { loadBuiltinPacks } from '../packs/builtinLoader';
 import { resolveActivePacks } from '../packs/packResolver';
 import { getSupportedStudyQuestionModes } from '../core/questionPresentation';
+import { isUserFolderId, parseLibraryLayout, type LibraryLayout } from '../core/libraryLayout';
 import type { StudyBackup, StoredPackAsset } from './storageTypes';
 
 const ANSWER_RESULTS = new Set<AnswerResult>(['correct', 'wrong', 'revealed']);
@@ -294,6 +295,27 @@ export function parseStoredAsset(value: unknown, index: number, packIds: Set<str
   };
 }
 
+/**
+ * The layout's shape must be right; its contents are then normalized like stored layouts
+ * (unknown modules are harmless and skipped at display, a module claimed twice stays in its first folder).
+ */
+function parseBackupLibraryLayout(value: unknown): LibraryLayout {
+  if (!isObject(value) || value.version !== 1) fail('libraryLayout must be a version 1 object.');
+  const folders = requireArray(value.folders, 'libraryLayout.folders');
+  folders.forEach((folder, index) => {
+    const path = `libraryLayout.folders[${index}]`;
+    if (!isObject(folder)) fail(`${path} must be an object.`);
+    if (!isUserFolderId(folder.id)) fail(`${path}.id must be a user folder id.`);
+    if (typeof folder.title !== 'string') fail(`${path}.title must be a string.`);
+    if (!isStringArray(folder.moduleIds)) fail(`${path}.moduleIds must be a string array.`);
+  });
+  requireUnique(folders as { id: string }[], (folder) => folder.id, 'libraryLayout.folders');
+  if (value.order !== undefined && !isStringArray(value.order)) fail('libraryLayout.order must be a string array.');
+  if (value.moduleTitles !== undefined && (!isObject(value.moduleTitles) || !Object.values(value.moduleTitles).every((title) => typeof title === 'string')))
+    fail('libraryLayout.moduleTitles must map module ids to strings.');
+  return parseLibraryLayout(value);
+}
+
 export function looksLikeLoopDeckBackup(value: unknown): boolean {
   return isObject(value) && value.format === 'loopdeck3.backup';
 }
@@ -328,6 +350,7 @@ export function validateBackupPayload(value: unknown): StudyBackup {
   );
   const reviewCards = optionalArray(value.reviewCards, 'reviewCards').map(parseReviewCard);
   const reviewLogs = optionalArray(value.reviewLogs, 'reviewLogs').map(parseReviewLog);
+  const libraryLayout = value.libraryLayout === undefined ? undefined : parseBackupLibraryLayout(value.libraryLayout);
 
   requireUnique(attempts, (row) => row.attemptId, 'attempts');
   requireUnique(bookmarks, (row) => row, 'bookmarks');
@@ -344,7 +367,8 @@ export function validateBackupPayload(value: unknown): StudyBackup {
     importedPacks,
     ...(value.importedPackAssets !== undefined ? { importedPackAssets } : {}),
     ...(value.reviewCards !== undefined ? { reviewCards } : {}),
-    ...(value.reviewLogs !== undefined ? { reviewLogs } : {})
+    ...(value.reviewLogs !== undefined ? { reviewLogs } : {}),
+    ...(libraryLayout ? { libraryLayout } : {})
   };
   validateBackupRelationships(backup);
   return backup;

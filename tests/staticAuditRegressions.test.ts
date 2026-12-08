@@ -4,7 +4,7 @@ import type { Attempt, InputQuestion, LoopDeckPack, StudySettings } from '../src
 import { studyStore } from '../src/storage/studyRepository';
 import { validatePack } from '../src/packs/packValidator';
 import { resolveActivePacks } from '../src/packs/packResolver';
-import { buildHomeFolders } from '../src/screens/homeFolders';
+import { buildHomeFolders } from '../src/core/homeFolders';
 import { aggregateReviewAttempts } from '../src/core/reviewEngine';
 import { judgeQuestion } from '../src/core/answerJudge';
 import { buildGeneratedChoiceOptions } from '../src/core/choiceGenerator';

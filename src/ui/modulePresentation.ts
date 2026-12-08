@@ -28,7 +28,7 @@ function validHexColor(value: unknown): string | undefined {
 }
 
 function inferModuleColors(module: ModuleInfo): { accent: string; accentColor?: string } {
-  const haystack = [module.id, module.title, module.subject, ...(module.tags ?? [])].join(' ').toLocaleLowerCase();
+  const haystack = [module.id, module.originalTitle ?? module.title, module.subject, ...(module.tags ?? [])].join(' ').toLocaleLowerCase();
 
   const fallback = SUBJECT_COLOR_FALLBACKS.find((entry) =>
     entry.keywords.some((keyword) => haystack.includes(keyword.toLocaleLowerCase()))

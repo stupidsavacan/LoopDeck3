@@ -15,6 +15,7 @@ import {
   type SessionStorageScope
 } from '../storage/sessionStorage';
 import { readExamSettings } from '../storage/examPlans';
+import { readLibraryLayout } from '../storage/libraryLayout';
 import { LAST_MODULE_KEY, TODAY_MODULE_ID } from '../storage/libraryState';
 import { button, clear, el, toast } from '../ui/dom';
 import { appendIconLabel } from '../ui/icons';
@@ -125,7 +126,7 @@ export async function renderTodayScreen(context: ScreenContext): Promise<void> {
 
   const examOptions = examLoopOptions(
     nearestExamPlan(
-      examFolders(catalog.packs, modules),
+      examFolders(catalog.packs, modules, readLibraryLayout()),
       readExamSettings(),
       indexCardsByQuestion(activeReviewCards(cards, questionsById))
     )
