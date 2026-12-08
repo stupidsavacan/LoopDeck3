@@ -15,7 +15,7 @@ import { collectPackExportAssets } from '../services/packExport';
 import type { StudyRepository } from '../storage/studyRepository';
 import type { BackupImportMode, StudyBackup } from '../storage/storageTypes';
 import { button, clear, el, toast } from '../ui/dom';
-import { createUiIcon } from '../ui/icons';
+import { appendIconLabel, createUiIcon } from '../ui/icons';
 
 async function exportPackJson(pack: LoopDeckPack): Promise<void> {
   try {
@@ -86,7 +86,7 @@ function appendMergeReport(container: HTMLElement, report: MergePackReport): voi
 
 export async function renderImportScreen(context: ScreenContext): Promise<void> {
   const { store: studyStore, root, catalog: packView, isCurrent, refreshCatalog: onImported } = context;
-  const { pdfWorksheet: openPdfWorksheet } = context.navigation;
+  const { home: navigateHome, pdfWorksheet: openPdfWorksheet } = context.navigation;
 
   if (!isCurrent()) return;
   const importedPacks = await studyStore.getImportedPacks();
@@ -115,6 +115,12 @@ export async function renderImportScreen(context: ScreenContext): Promise<void> 
 
   clear(root);
   const screen = el('main', 'screen import-screen');
+  const header = el('header', 'topbar');
+  const back = button('', 'btn ghost');
+  appendIconLabel(back, 'arrowLeft', 'ホーム');
+  back.onclick = navigateHome;
+  header.append(back);
+
   const card = el('section', 'hero-card');
   card.append(
     el('h1', '', '教材'),
@@ -527,6 +533,6 @@ export async function renderImportScreen(context: ScreenContext): Promise<void> 
     ])
   );
 
-  screen.append(card, uploadCard, preview, packageList, worksheetCard, dataCard, authoringCard, note);
+  screen.append(header, card, uploadCard, preview, packageList, worksheetCard, dataCard, authoringCard, note);
   root.append(screen);
 }
