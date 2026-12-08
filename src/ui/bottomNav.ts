@@ -1,7 +1,7 @@
 import { button, el } from './dom';
 import { createUiIcon, type UiIconName } from './icons';
 
-export type BottomNavSection = 'home' | 'review' | 'graphs';
+export type BottomNavSection = 'home' | 'review' | 'graphs' | 'import';
 
 interface BottomNavItem {
   id: BottomNavSection;
@@ -10,19 +10,26 @@ interface BottomNavItem {
   action: () => void;
 }
 
-export function renderBottomNav(
-  current: BottomNavSection | undefined,
-  navigateHome: () => void,
-  navigateReview: () => void,
-  navigateGraphs: () => void
-): HTMLElement {
+export interface BottomNavTargets {
+  home: () => void;
+  review: () => void;
+  graphs: () => void;
+  import: () => void;
+}
+
+export function isBottomNavSection(value: string): value is BottomNavSection {
+  return value === 'home' || value === 'review' || value === 'graphs' || value === 'import';
+}
+
+export function renderBottomNav(current: BottomNavSection | undefined, targets: BottomNavTargets): HTMLElement {
   const nav = el('nav', 'bottom-nav');
   nav.setAttribute('aria-label', '主要ナビゲーション');
 
   const items: BottomNavItem[] = [
-    { id: 'home', label: 'ホーム', icon: 'home', action: navigateHome },
-    { id: 'review', label: '復習', icon: 'review', action: navigateReview },
-    { id: 'graphs', label: '分析', icon: 'chart', action: navigateGraphs }
+    { id: 'home', label: 'ホーム', icon: 'home', action: targets.home },
+    { id: 'review', label: '復習', icon: 'review', action: targets.review },
+    { id: 'graphs', label: '分析', icon: 'chart', action: targets.graphs },
+    { id: 'import', label: '教材', icon: 'tray', action: targets.import }
   ];
 
   for (const item of items) {

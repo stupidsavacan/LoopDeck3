@@ -36,3 +36,13 @@ Merge-preview functions only calculate a candidate pack and report. They do not 
 ## Validation before persistence
 
 Each imported pack is structurally validated. Merge results are validated again before they are returned for persistence. Direct imports are also checked against the active pack set so cross-pack question-ID collisions are rejected instead of becoming ambiguous runtime state.
+
+## Home library layout
+
+The home shelf can be rearranged without touching packs (issue #58). `LibraryLayout` (`src/core/libraryLayout.ts`, stored per device under `loopdeck3.library.layout.v1`) holds user folders (`u_` ids) that claim module IDs, an optional folder order, and display-only module names.
+
+- `buildHomeFolders` applies the layout first: user folders take their modules, the rest stay in their pack folders, empty pack folders stay hidden, and unknown module IDs are skipped. A module is in at most one user folder.
+- Dissolving a user folder returns its modules to their pack folders. Exam plans are keyed by the shown folder id; a merge may copy a source's plan to the new folder, and pack folders keep theirs for when they reappear.
+- Display names reach every study screen through `withModuleTitles` on the screen catalog; the 教材 tab and anything that writes packs use the raw catalog. Search matches both names.
+- Because pack, module and question IDs never change, re-importing or updating a pack keeps placement, names, history and SRS.
+- History backups carry the layout. Replace restore takes it, merge restore keeps current folders and names and adds new ones, and older backups without it leave the layout alone. Cloud sync does not carry it.

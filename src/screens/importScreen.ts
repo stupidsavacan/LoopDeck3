@@ -86,7 +86,7 @@ function appendMergeReport(container: HTMLElement, report: MergePackReport): voi
 
 export async function renderImportScreen(context: ScreenContext): Promise<void> {
   const { store: studyStore, root, catalog: packView, isCurrent, refreshCatalog: onImported } = context;
-  const { home: navigateHome } = context.navigation;
+  const { home: navigateHome, pdfWorksheet: openPdfWorksheet } = context.navigation;
 
   if (!isCurrent()) return;
   const importedPacks = await studyStore.getImportedPacks();
@@ -123,9 +123,15 @@ export async function renderImportScreen(context: ScreenContext): Promise<void> 
 
   const card = el('section', 'hero-card');
   card.append(
-    el('h1', '', '教材とデータ'),
-    el('p', '', '教材の追加、バックアップ、書き出しをここで管理します。')
+    el('h1', '', '教材'),
+    el('p', '', '教材の追加・書き出し、PDFプリント、学習データの管理をここで行います。')
   );
+
+  const worksheetCard = el('section', 'card worksheet-card');
+  worksheetCard.append(el('h2', '', 'PDFプリント'), el('p', 'hint', '教材を選んで、紙で解くプリントを作ります。'));
+  const openWorksheet = button('PDFプリントを作る', 'btn primary');
+  openWorksheet.onclick = openPdfWorksheet;
+  worksheetCard.append(openWorksheet);
 
   const authoringCard = el('section', 'card authoring-card');
   authoringCard.append(
@@ -527,6 +533,6 @@ export async function renderImportScreen(context: ScreenContext): Promise<void> 
     ])
   );
 
-  screen.append(header, card, uploadCard, preview, packageList, dataCard, authoringCard, note);
+  screen.append(header, card, uploadCard, preview, packageList, worksheetCard, dataCard, authoringCard, note);
   root.append(screen);
 }

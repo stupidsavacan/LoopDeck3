@@ -81,7 +81,7 @@ describe('application ownership', () => {
     mounted.push(app);
     app.start();
     await vi.waitFor(() => expect(root.querySelector('.home-screen')).toBeTruthy());
-    const oldMaterials = [...root.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === '教材とデータを開く');
+    const oldMaterials = root.querySelector<HTMLButtonElement>('.bottom-nav-item[aria-label="教材"]') ?? undefined;
     expect(oldMaterials).toBeDefined();
     app.navigate({ name: 'debugLog' });
     oldMaterials?.click();

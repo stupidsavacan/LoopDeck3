@@ -90,8 +90,8 @@ export function createUiIcon(name: UiIconName, className = 'ui-icon'): SVGSVGEle
   return svg;
 }
 
-export function iconNameForModule(module: Pick<ModuleInfo, 'id' | 'title' | 'subject' | 'tags'>): UiIconName {
-  const text = [module.id, module.title, module.subject, ...(module.tags ?? [])].join(' ').toLocaleLowerCase();
+export function iconNameForModule(module: Pick<ModuleInfo, 'id' | 'title' | 'originalTitle' | 'subject' | 'tags'>): UiIconName {
+  const text = [module.id, module.originalTitle ?? module.title, module.subject, ...(module.tags ?? [])].join(' ').toLocaleLowerCase();
   if (/地理|geograph|geo/.test(text)) return 'globe';
   if (/化学|chem/.test(text)) return 'flask';
   if (/生物|biology|bio/.test(text)) return 'dna';

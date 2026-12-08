@@ -1,4 +1,6 @@
 import { localCalendarDayKey } from './calendarDay';
+import { buildHomeFolders } from './homeFolders';
+import { emptyLibraryLayout, type LibraryLayout } from './libraryLayout';
 import { moduleMastery } from './mastery';
 import type { LoopDeckPack, ModuleInfo, ReviewCard } from './models';
 
@@ -68,16 +70,23 @@ function dayDiff(from: Date, to: Date): number {
   return Math.round((end.getTime() - start.getTime()) / DAY_MS);
 }
 
-/** Home folders as exam targets: a folder's modules are the ones that name it. */
-export function examFolders(packs: readonly LoopDeckPack[], modules: readonly ModuleInfo[]): ExamFolder[] {
-  const titles = new Map<string, string>();
-  for (const pack of packs) for (const folder of pack.folders ?? []) if (folder.id) titles.set(folder.id, folder.title || folder.id);
-  const byFolder = new Map<string, ModuleInfo[]>();
-  for (const module of modules) {
-    if (!module.folderId || !titles.has(module.folderId)) continue;
-    byFolder.set(module.folderId, [...(byFolder.get(module.folderId) ?? []), module]);
-  }
-  return [...byFolder].map(([id, folderModules]) => ({ id, title: titles.get(id) ?? id, modules: folderModules }));
+/**
+ * Home folders as exam targets, exactly as the shelf shows them: user folders of the library
+ * layout and pack folders with the modules they still hold. Empty folders and その他 are not targets.
+ */
+export function examFolders(
+  packs: readonly LoopDeckPack[],
+  modules: readonly ModuleInfo[],
+  layout: LibraryLayout = emptyLibraryLayout()
+): ExamFolder[] {
+  const byId = new Map(modules.map((module) => [module.id, module]));
+  return buildHomeFolders([...packs], [...modules], layout)
+    .filter((folder) => folder.kind !== 'fallback' && folder.moduleIds.length > 0)
+    .map((folder) => ({
+      id: folder.id,
+      title: folder.title,
+      modules: folder.moduleIds.map((id) => byId.get(id)).filter((module): module is ModuleInfo => Boolean(module))
+    }));
 }
 
 export function buildExamPlan(

@@ -2,6 +2,7 @@ import { getCorrectAnswer, judgeInputAnswer, normalizeAnswer } from '../core/ans
 import type { Attempt, Question } from '../core/models';
 import { getPresentedStudyPair, type StudyPair } from '../core/questionPresentation';
 import { AGAIN_DELAY_MINUTES, correctRatingIntervals, type CorrectRating } from '../core/scheduler';
+import { buildSentenceDiff } from '../core/sentenceDiff';
 import { elapsedForSession, type QuizSession } from '../core/sessionEngine';
 import type { WrongAnswerExplanation } from '../core/wrongAnswerExplanation';
 import { isSafeImageAssetRef, isSafeImageDataUrl } from '../packs/assetSafety';
@@ -136,19 +137,57 @@ function appendWrongAnswerExplanation(
   appendExplanation(container, 'wrong-answer-explanation', label, pairText(explanation) ?? matched);
 }
 
+/**
+ * A missed English sentence is shown as the model sentence with the learner's words folded in:
+ * words only in the model are marked, words only in the learner's sentence are struck through.
+ * It compares with a memorized model sentence, so it never says the learner's English is wrong.
+ */
+function renderSentenceDiff(question: Question, typed: string): HTMLElement | undefined {
+  if (question.type === 'multi_select') return undefined;
+  const diff = buildSentenceDiff(question, typed);
+  if (!diff) return undefined;
+  const box = el('div', 'sentence-diff');
+  const line = el('p', 'sentence-diff-line');
+  line.lang = 'en';
+  // Neighbouring words of one kind share a mark, so "my cousin" reads as one phrase.
+  const runs: Array<{ kind: (typeof diff.parts)[number]['kind']; words: string[] }> = [];
+  for (const part of diff.parts) {
+    const last = runs[runs.length - 1];
+    if (last?.kind === part.kind) last.words.push(part.text);
+    else runs.push({ kind: part.kind, words: [part.text] });
+  }
+  runs.forEach((run, index) => {
+    if (index > 0) line.append(document.createTextNode(' '));
+    const text = run.words.join(' ');
+    if (run.kind === 'same') {
+      line.append(document.createTextNode(text));
+      return;
+    }
+    const mark = el(run.kind === 'missing' ? 'ins' : 'del');
+    mark.append(el('span', 'visually-hidden', run.kind === 'missing' ? '模範解答にある語：' : 'あなたの答えにある語：'), text);
+    line.append(mark);
+  });
+  if (diff.ending) line.append(document.createTextNode(diff.ending));
+  box.append(el('span', 'sentence-diff-label', '模範解答との違い'), line);
+  return box;
+}
+
 export function appendQuizResult(
   container: HTMLElement,
   question: Question,
   result: Attempt['result'],
   nearMiss = false,
   wrongExplanation?: WrongAnswerExplanation,
-  onDetour?: (explanation: WrongAnswerExplanation) => void
+  onDetour?: (explanation: WrongAnswerExplanation) => void,
+  typedAnswer?: string
 ): void {
   const resultBox = el('div', result === 'correct' ? 'result correct' : 'result wrong');
   resultBox.append(
     el('strong', '', result === 'revealed' ? '答え表示' : result === 'correct' ? '正解' : '不正解'),
     el('span', 'result-answer', `答え：${answerToText(getCorrectAnswer(question))}`)
   );
+  const sentenceDiff = result === 'wrong' && typedAnswer !== undefined ? renderSentenceDiff(question, typedAnswer) : undefined;
+  if (sentenceDiff) resultBox.append(sentenceDiff);
   if (nearMiss) resultBox.append(el('span', 'near-miss-note', 'かなり近い答えです。復習優先度は軽めに記録しました。'));
   container.append(resultBox);
   appendResultTabs(container, resultPanels(question, result, wrongExplanation, onDetour));

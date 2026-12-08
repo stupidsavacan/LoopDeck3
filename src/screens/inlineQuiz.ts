@@ -362,7 +362,16 @@ export function renderInlineQuiz(
     markChoiceResults(choiceButtons, activeQuestion, answer, revealed);
     const { result, nearMiss = false } = attempt;
     const wrongExplanation = result === 'wrong' ? feedback : undefined;
-    appendQuizResult(resultArea, activeQuestion, result, nearMiss, wrongExplanation, wrongExplanation ? openDetour : undefined);
+    const typedAnswer = answerMode === 'input' && typeof answer === 'string' ? answer : undefined;
+    appendQuizResult(
+      resultArea,
+      activeQuestion,
+      result,
+      nearMiss,
+      wrongExplanation,
+      wrongExplanation ? openDetour : undefined,
+      typedAnswer
+    );
     void controller.save();
   }
 

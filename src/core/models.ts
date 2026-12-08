@@ -57,6 +57,11 @@ export interface ModuleInfo {
   id: string;
   folderId: string;
   title: string;
+  /**
+   * Only on display copies made by `withModuleTitles`: the pack's own title when the user
+   * renamed the module on this device. Packs themselves never carry it.
+   */
+  originalTitle?: string;
   subject: string;
   subtitle?: string;
   preferredAnswerFormat?: AnswerFormat;

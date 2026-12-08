@@ -8,6 +8,7 @@ import { parseAttempt, parseReviewLog, parseStoredAsset, validateBackupPayload }
 import { USER_DATA_STORES, type LocalDatabase } from './indexedDb';
 import { installedOrder, recoverStoredPacks } from './packStorage';
 import { recoverReviewCard, recoverStoredRows } from './reviewRecovery';
+import { readLibraryLayout } from './libraryLayout';
 import type { StudyBackup } from './storageTypes';
 
 export async function exportBackup(database: LocalDatabase): Promise<StudyBackup> {
@@ -74,6 +75,7 @@ export async function exportBackup(database: LocalDatabase): Promise<StudyBackup
     importedPacks,
     importedPackAssets,
     reviewCards,
-    reviewLogs
+    reviewLogs,
+    libraryLayout: readLibraryLayout()
   });
 }

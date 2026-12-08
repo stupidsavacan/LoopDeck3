@@ -61,3 +61,12 @@ export function writeExamSetting(folderId: string, setting: ExamSetting | undefi
     return false;
   }
 }
+
+/**
+ * Gives `toFolderId` the same exam as `fromFolderId` (e.g. a merged folder taking a source's date).
+ * The source keeps its own plan. Returns false when there is nothing to copy or storage refuses.
+ */
+export function copyExamSetting(fromFolderId: string, toFolderId: string): boolean {
+  const setting = readExamSetting(fromFolderId);
+  return setting ? writeExamSetting(toFolderId, setting) : false;
+}

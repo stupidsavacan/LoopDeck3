@@ -1,7 +1,8 @@
 import { loadBuiltinPacks } from '../packs/builtinLoader';
-import { resolveActivePacks, type ResolvedPackView } from '../packs/packResolver';
+import { resolveActivePacks, withModuleTitles, type ResolvedPackView } from '../packs/packResolver';
 import { createQuestionImageAssetResolver } from '../packs/packAssetResolver';
 import { studyStore, type StudyRepository } from '../storage/studyRepository';
+import { readLibraryLayout } from '../storage/libraryLayout';
 import { renderHomeScreen } from '../screens/homeScreen';
 import { renderModuleScreen } from '../screens/moduleScreen';
 import { renderTodayScreen } from '../screens/todayScreen';
@@ -13,7 +14,7 @@ import { renderPdfWorksheetScreen } from '../screens/pdfWorksheetScreen';
 import { renderDebugLogScreen } from '../screens/debugLogScreen';
 import { disposeInlineQuizzes } from '../screens/inlineQuiz';
 import { disposeFlashcardSessions } from '../screens/flashcardSession';
-import { renderBottomNav } from '../ui/bottomNav';
+import { isBottomNavSection, renderBottomNav } from '../ui/bottomNav';
 import { renderLoading } from '../ui/loading';
 import { RouteRenderCoordinator, type RouteRenderLease } from '../ui/routeRenderGuard';
 import { navigationFor, parseRoute, routeHash, type AppRoute, type ScreenContext, type Navigation } from './context';
@@ -137,13 +138,15 @@ export class StudyApplication {
     this.navigate(route);
   };
 
-  private context(lease: RouteRenderLease): ScreenContext {
+  private context(lease: RouteRenderLease, route: AppRoute): ScreenContext {
     return {
       root: this.root,
       store: this.store,
-      catalog: this.catalog,
-      navigation: navigationFor((route) => {
-        if (this.active && lease.isCurrent()) this.navigate(route);
+      // Study screens show the user's own module names. The 教材 tab compares and writes
+      // pack-owned modules, so it keeps the packs' titles.
+      catalog: route.name === 'import' ? this.catalog : withModuleTitles(this.catalog, readLibraryLayout().moduleTitles),
+      navigation: navigationFor((next) => {
+        if (this.active && lease.isCurrent()) this.navigate(next);
       }),
       resolveImage: createQuestionImageAssetResolver(this.catalog, this.store),
       isCurrent: () => this.active && lease.isCurrent(),
@@ -169,7 +172,7 @@ export class StudyApplication {
         this.catalogLoaded = true;
       }
       if (!current()) return;
-      const context = this.context(lease);
+      const context = this.context(lease, route);
       switch (route.name) {
         case 'home':
           renderHomeScreen(context);
@@ -213,12 +216,7 @@ export class StudyApplication {
   private appendShell(route: AppRoute, navigation: Navigation): void {
     if (route.name === 'module' || route.name === 'today' || route.name === 'exam' || route.name === 'debugLog') return;
     this.root.append(
-      renderBottomNav(
-        route.name === 'home' || route.name === 'review' || route.name === 'graphs' ? route.name : undefined,
-        navigation.home,
-        navigation.review,
-        navigation.graphs
-      )
+      renderBottomNav(isBottomNavSection(route.name) ? route.name : undefined, navigation)
     );
   }
 }
