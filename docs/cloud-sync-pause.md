@@ -15,4 +15,4 @@
 
 再開にはWebビルド時の `VITE_CLOUD_SYNC_ENABLED=true`、Androidビルド時の `-PcloudSyncEnabled=true`、サーバー実行環境の `SYNC_ENABLED=true` をそれぞれ明示する必要がある。通常のビルド・CIリリースにはこれらを設定しない。ブラウザーの既存設定QAも、有効化した検証ビルドに対して `QA_CLOUD_SYNC_ENABLED=true` を明示した場合だけ実行する。
 
-再開前には保存先・料金プラン・既存教材の移行方法を決め、保持されたキューが意図しないクラウドへ送られないことを確認する。
+再開前には保存先・料金プラン・既存教材の移行方法を決め、保持されたキューが意図しないクラウドへ送られないことを確認する。保存先は自分のCloudflare無料プランとし、移行手順は [cloud-sync-cloudflare.md](cloud-sync-cloudflare.md) にまとめた。

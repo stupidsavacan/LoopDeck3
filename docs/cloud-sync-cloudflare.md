@@ -1,0 +1,71 @@
+# 同期APIを自分のCloudflareで動かす（無料プラン）
+
+ChatGPT Sitesのホスティングが有料化されるため、同じ同期API（Workers＋D1＋R2）を自分のCloudflareアカウントの無料プランへ移す。プロトコルとデータ形式は変えない。
+
+## 無料枠と前提
+
+| 項目 | Workers Free | LoopDeck3の使用量 |
+| --- | --- | --- |
+| リクエスト | 10万/日 | 数百/日 |
+| CPU時間 | **10 ms/リクエスト** | 下記の軽量検証で約5 ms |
+| D1 | 5 GB、読み取り500万行/日、書き込み10万行/日 | 小さい |
+| R2 | 10 GB-月、Class A 100万/月、Class B 1000万/月 | 教材ZIP×最大10版 |
+| リクエスト本文 | 100 MB | 最大32 MiB |
+
+R2を初めて使うときは、ダッシュボードでR2のサブスクリプション手続き（checkout）が必要。無料枠の範囲なら請求は発生しない。
+
+### アップロード検証の軽量化
+
+従来のサーバー側の完全検証（ZIP全体の展開・CRC・意味的Fingerprint）は、1回20〜90 msかかる。そのため、無料枠では1102エラーになる。クライアントが `X-Content-Fingerprint` を送る通常のアップロードでは、[server/lib/upload-check.ts](../server/lib/upload-check.ts) が次だけを行う。
+
+- 中央ディレクトリを既存の上限（件数・展開サイズ・JSON/画像サイズ）で検査する
+- `manifest.json` と `questions.json` だけをネイティブの `DecompressionStream` で展開し、CRCを照合する。そこから packId・title・問題数を読む
+- Fingerprintはクライアントの値を採用する。`X-Content-SHA256` があれば、R2が保存時にハッシュを照合する（WorkerのCPUを使わない）
+
+ダウンロードした端末は、適用前に必ずSHA-256・ZIP全体・Fingerprintを検証する。そのため、壊れたアップロードが他端末の教材になることはない。完全検証に戻すときは `FULL_UPLOAD_VALIDATION=true` を設定する（Workers Paidが必要）。Fingerprintヘッダーなしの送信は、従来どおり完全検証する。
+
+## デプロイ手順
+
+`server/` で実行する。依存関係は `npm ci` で入れる。
+
+1. Cloudflareアカウントでログインする: `npx wrangler login`
+2. D1を作る: `npx wrangler d1 create loopdeck3-sync`。表示された `database_id` を [wrangler.sync.jsonc](../server/wrangler.sync.jsonc) に貼る
+3. R2を作る: `npx wrangler r2 bucket create loopdeck3-sync`
+4. テーブルを作る: `npx wrangler d1 migrations apply loopdeck3-sync --remote -c wrangler.sync.jsonc`
+5. 合言葉を設定する: `npx wrangler secret put SYNC_PASSPHRASE -c wrangler.sync.jsonc`。値はソースやログに残さない
+6. 公開する: `npx wrangler deploy -c wrangler.sync.jsonc`（ルートでは `npm run deploy:sync`）。`https://sync.<サブドメイン>.workers.dev` が発行される
+7. 確認する: `https://…workers.dev/api/v1/health` が `{"ok":true,…}` を返すこと
+
+ブラウザーで開く学習ページ（Sitesの `loopdeck-study` など）から呼ぶ場合は、そのOriginを `ALLOWED_ORIGINS` に追加して再デプロイする。Androidと単体HTML（`Origin: null`）は設定済み。毎日1回のCronで、不要になったZIPを回収する。
+
+## 現在の公開先
+
+| 用途 | URL | 設定 | 公開コマンド（ルートで実行） |
+| --- | --- | --- | --- |
+| LoopDeck本体（Web） | https://app.loopdeck3.workers.dev | [wrangler.app.jsonc](../wrangler.app.jsonc) | `npm run deploy:web` |
+| 同期API | https://sync.loopdeck3.workers.dev | [server/wrangler.sync.jsonc](../server/wrangler.sync.jsonc) | `npm run deploy:sync` |
+
+アカウントのworkers.devサブドメインは `loopdeck3`、Worker名は `app` と `sync`。Webは `dist/` を静的アセットとして配信する。アプリ・単体HTML・APKには同期APIのURLが最初から入っている。
+
+## 旧Sitesからの移行
+
+1. 教材と履歴をコピーする（任意）。旧サーバーが応答している間に `server/` で実行する。
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\migrate-sync.ps1
+   ```
+
+   旧・新の合言葉を伏せ字の入力欄で尋ねてからコピーする。接続先は [migrate-sync.ps1](../server/scripts/migrate-sync.ps1) に書いてある。2026-12-11に実施済み（12教材、各1版、4.7 MB）
+
+   各教材の保持中の版（最大10版）を古い順に送る。再実行しても版は増えない。アップロードは1ログインにつき60回/時までなので、大量の場合は待ちながら進む。最新版だけでよければ `--latest-only` を付ける。旧サーバーが停止版（`sync_disabled`）でコピーできない場合は、この手順を省略する。各端末の教材はローカルに残っているので、次の手順で送られる。
+2. アプリの接続先を変える。
+   - Web・単体HTML: [src/cloud/availability.ts](../src/cloud/availability.ts) の `DEFAULT_SYNC_API_ORIGIN`
+   - Android: `android/gradle.properties` の `syncApiOrigin`。`*.workers.dev` を許可済み
+3. 各端末で新しい接続先にログインする。設定済みの端末は確認ダイアログのあと接続先を切り替える。ローカルの状態は次のように扱う。
+   - 共有の選択と未送信の変更は残す。変更は新しい接続先へ送る
+   - 新しい接続先に同じ内容がある教材は、ダウンロードせずに同期済みとする
+   - 内容が違う教材はクラウド版を受信する
+   - 新しい接続先にない共有教材は、初回コピーとして送る
+   - Androidは新しいAPKで接続先が変わると、ログイン画面に戻る
+
+同期の一時停止（[cloud-sync-pause.md](cloud-sync-pause.md)）の解除は別の操作。`VITE_CLOUD_SYNC_ENABLED=true` と `-PcloudSyncEnabled=true` でビルドしたときだけ、上記が動く。

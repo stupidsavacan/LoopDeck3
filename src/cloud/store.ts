@@ -4,6 +4,7 @@ import type { LoopDeckPack } from '../core/models';
 import type { ImportedPackAsset } from '../packs/packTypes';
 import type { CloudRevision, CloudApi } from './api';
 import { nativeCloud, NATIVE_TOKEN_REFERENCE, mirrorNative } from '../platform/nativeCloud';
+import { isRetiredSyncOrigin } from './availability';
 export interface StagedPack {
   packId: string;
   head: CloudRevision;
@@ -15,6 +16,7 @@ export class CloudStore {
   constructor(readonly db: LocalDatabase) {}
   async settings(): Promise<SyncSettings | undefined> {
     const value = (await this.db.request<SyncSettings>('cloudConfig', 'readonly', (s) => s.get('settings'))) ?? undefined;
+    if (value && isRetiredSyncOrigin(value.apiUrl)) return { ...value, token: undefined };
     if (value?.token === NATIVE_TOKEN_REFERENCE) return { ...value, token: nativeCloud()?.token() || undefined };
     return value;
   }
@@ -42,6 +44,79 @@ export class CloudStore {
         });
       };
     });
+  }
+  /**
+   * Moves a set-up library to another sync server (e.g. ChatGPT Sites → own Cloudflare).
+   * Keeps every pack's sharing choice and unsent edits. Revision numbers of the old server
+   * mean nothing on the new one, so they are dropped: a pack whose cloud copy has the same
+   * fingerprint is only marked seen, a different cloud copy is downloaded as usual, and a
+   * shared pack the new server does not have yet is uploaded as an initial copy.
+   */
+  async switchServer(apiUrl: string, token: string, deviceName: string, heads: CloudRevision[]): Promise<void> {
+    const bridge = nativeCloud();
+    let storedToken = token;
+    if (bridge) {
+      if (!bridge.credentials(apiUrl, token)) throw new Error('Android Keystoreへの認証情報保存に失敗しました。');
+      storedToken = NATIVE_TOKEN_REFERENCE;
+    }
+    const remote = new Set(heads.map((h) => h.packId));
+    await this.db.transact([...CLOUD_STORES, 'packs', 'packAssets'], 'readwrite', (tx) => {
+      const config = tx.objectStore('cloudConfig').get('settings'),
+        packs = tx.objectStore('packs').getAll(),
+        assets = tx.objectStore('packAssets').getAll(),
+        states = tx.objectStore('packSync').getAll(),
+        jobs = tx.objectStore('cloudOutbox').getAll();
+      jobs.onsuccess = () => {
+        if (!config.result?.setupComplete) {
+          tx.abort();
+          return;
+        }
+        tx.objectStore('cloudConfig').put({ ...config.result, apiUrl, token: storedToken, deviceName, lastSuccess: undefined });
+        tx.objectStore('cloudStaging').clear();
+        const outbox = tx.objectStore('cloudOutbox');
+        // Fresh operation IDs: a receipt kept for an old ID belongs to the old server.
+        for (const job of jobs.result as SyncJob[]) {
+          outbox.delete(job.opId);
+          outbox.put({
+            ...job,
+            opId: crypto.randomUUID(),
+            attempts: 0,
+            notBefore: 0,
+            leaseUntil: undefined,
+            leaseOwner: undefined,
+            error: undefined,
+            permanent: false
+          } satisfies SyncJob);
+        }
+        const queued = new Set((jobs.result as SyncJob[]).map((j) => j.packId));
+        const local = new Map((packs.result as LoopDeckPack[]).map((p) => [p.packId, p]));
+        for (const old of states.result as PackSyncState[]) {
+          const next: PackSyncState = { ...old };
+          delete next.remoteRevision;
+          const pack = local.get(old.packId);
+          if (old.mode === 'enabled' && !old.dirty && !queued.has(old.packId) && !remote.has(old.packId) && pack) {
+            next.dirty = true;
+            next.generation = old.generation + 1;
+            delete next.syncedFingerprint;
+            outbox.put({
+              opId: crypto.randomUUID(),
+              onlyIfAbsent: true,
+              packId: old.packId,
+              generation: next.generation,
+              pack,
+              assets: (assets.result as ImportedPackAsset[]).filter((a) => a.packId === old.packId),
+              createdAt: Date.now(),
+              attempts: 0,
+              notBefore: 0
+            } satisfies SyncJob);
+          }
+          tx.objectStore('packSync').put(next);
+        }
+      };
+    });
+    const saved = await this.settings();
+    if (saved?.apiUrl !== apiUrl) throw new Error('接続先の切り替えに失敗しました。');
+    await mirrorNative(this.db);
   }
   async state(packId: string): Promise<PackSyncState | undefined> {
     return (await this.db.request<PackSyncState>('packSync', 'readonly', (s) => s.get(packId))) ?? undefined;

@@ -29,7 +29,7 @@ const syncEngine = new SyncEngine(
   undefined,
   (work) => application.applyCatalogUpdate(work)
 );
-// The cloud trigger is hidden while sync is paused; it returns with VITE_CLOUD_SYNC_ENABLED=true.
+// The cloud trigger is hidden only in builds paused with VITE_CLOUD_SYNC_ENABLED=false.
 if (isCloudSyncEnabled()) mountCloudSync(cloudStore, repository, syncEngine);
 syncEngine.start();
 addEventListener('hashchange', () => {

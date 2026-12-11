@@ -10,6 +10,8 @@
     "dev:local": "vite",
     "build": "npm run typecheck && vite build",
     "build:single": "npm run typecheck && vite build --mode single && node scripts/make-single-html.mjs dist-single LoopDeck3.html",
+    "deploy:web": "npm run build && node server/node_modules/wrangler/bin/wrangler.js deploy -c wrangler.app.jsonc",
+    "deploy:sync": "node server/node_modules/wrangler/bin/wrangler.js deploy -c server/wrangler.sync.jsonc",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.device.json --noEmit",
     "device": "node scripts/ldev.mjs",

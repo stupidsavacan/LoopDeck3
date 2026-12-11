@@ -1,0 +1,10 @@
+// LoopDeck3 web app as static assets on Cloudflare Workers (free). Deploy: npm run deploy:web
+{
+  "$schema": "server/node_modules/wrangler/config-schema.json",
+  "name": "app",
+  "compatibility_date": "2026-05-15",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Hash routing (#home, …): every page is index.html, so unknown paths need no fallback.
+  "assets": { "directory": "./dist" }
+}

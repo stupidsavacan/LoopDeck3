@@ -45,6 +45,8 @@ final class CloudTransfer {
         try {
             c.setDoOutput(true); c.setFixedLengthStreamingMode(zip.length()); c.setRequestProperty("Content-Type", "application/zip");
             c.setRequestProperty("Idempotency-Key", job.getString("opId")); c.setRequestProperty("X-Content-Fingerprint", job.getString("fingerprint"));
+            // Lets the server have R2 check the hash instead of hashing with Worker CPU.
+            c.setRequestProperty("X-Content-SHA256", job.getString("sha256"));
             if (job.optBoolean("onlyIfAbsent")) c.setRequestProperty("If-None-Match", "*");
             try (InputStream in = new FileInputStream(zip); OutputStream out = c.getOutputStream()) { byte[] bytes = new byte[49152]; int n; while ((n = in.read(bytes)) >= 0) out.write(bytes, 0, n); }
             JSONObject result = response(c);
