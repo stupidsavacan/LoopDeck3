@@ -1,0 +1,29 @@
+// Sync API on your own Cloudflare account (Workers Free + D1 + R2). Steps: docs/cloud-sync-cloudflare.md
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sync",
+  "main": "worker/sync.ts",
+  "compatibility_date": "2026-05-15",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "loopdeck3-sync",
+      // Paste the id printed by `npx wrangler d1 create loopdeck3-sync`.
+      "database_id": "a0673b37-8c99-4833-95d3-45bda1106f00",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "loopdeck3-sync" }],
+  "vars": {
+    "SYNC_ENABLED": "true",
+    // Exact origins of pages that call the API, comma separated. Android WebView is always needed.
+    "ALLOWED_ORIGINS": "https://appassets.androidplatform.net,https://app.loopdeck3.workers.dev",
+    // Single-file HTML opened from file:// sends Origin: null. Bearer auth is still required.
+    "ALLOW_NULL_ORIGIN": "true"
+  },
+  // SYNC_PASSPHRASE is a secret: `npx wrangler secret put SYNC_PASSPHRASE -c wrangler.sync.jsonc`
+  "triggers": { "crons": ["17 18 * * *"] },
+  "observability": { "enabled": true }
+}

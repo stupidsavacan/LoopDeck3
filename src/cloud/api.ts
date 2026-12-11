@@ -129,7 +129,7 @@ export class CloudApi {
     }
     throw new Error('クラウド一覧が更新中です。次回自動再試行します。');
   }
-  async upload(packId: string, opId: string, blob: Blob, fp: string, onlyIfAbsent = false): Promise<CloudRevision> {
+  async upload(packId: string, opId: string, blob: Blob, fp: string, onlyIfAbsent = false, sha256?: string): Promise<CloudRevision> {
     return revision(
       await (
         await this.request(`/packs/${encodeURIComponent(packId)}/revisions`, {
@@ -138,6 +138,8 @@ export class CloudApi {
             'Content-Type': 'application/zip',
             'Idempotency-Key': opId,
             'X-Content-Fingerprint': fp,
+            // Lets the server have R2 check the hash instead of hashing with Worker CPU.
+            ...(sha256 ? { 'X-Content-SHA256': sha256 } : {}),
             ...(onlyIfAbsent ? { 'If-None-Match': '*' } : {})
           },
           body: blob

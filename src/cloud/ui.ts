@@ -6,7 +6,7 @@ import { CloudStore } from './store';
 import { SyncEngine } from './engine';
 import type { StudyRepository } from '../storage/studyRepository';
 import { nativeCloud } from '../platform/nativeCloud';
-import { isCloudSyncEnabled, CLOUD_SYNC_PAUSED_MESSAGE } from './availability';
+import { isCloudSyncEnabled, CLOUD_SYNC_PAUSED_MESSAGE, DEFAULT_SYNC_API_ORIGIN, isRetiredSyncOrigin } from './availability';
 const labels = {
   disabled: '一時停止中',
   offline: '未接続',
@@ -91,9 +91,10 @@ export function mountCloudSync(store: CloudStore, repository: StudyRepository, e
         name = el('input', 'cloud-sync-input'),
         phrase = el('input', 'cloud-sync-input');
       url.type = 'url';
-      url.placeholder = 'https://…chatgpt.site';
-      url.value = settings?.apiUrl ?? native?.origin() ?? 'https://loopdeck3-sync-20261022.salmon1124.chatgpt.site';
-      url.disabled = !!settings?.setupComplete || !!native;
+      url.placeholder = 'https://sync.loopdeck3.workers.dev';
+      // Android pins the API origin at build time; a new APK may point at a new server.
+      url.value = native?.origin() || (isRetiredSyncOrigin(settings?.apiUrl) ? '' : settings?.apiUrl) || DEFAULT_SYNC_API_ORIGIN;
+      url.disabled = !!native;
       url.setAttribute('aria-label', 'API URL');
       name.placeholder = 'この端末の名前';
       name.value = settings?.deviceName ?? '';
@@ -108,8 +109,22 @@ export function mountCloudSync(store: CloudStore, repository: StudyRepository, e
           login.disabled = true;
           try {
             const api = new CloudApi(url.value.trim());
+            const moving = !!settings?.setupComplete && api.base !== settings.apiUrl;
+            if (
+              moving &&
+              !confirm(
+                '共有中の教材を新しい接続先へ移します。新しい接続先にない共有教材はこの端末から送信し、ある教材はクラウド側を優先します。未送信の変更は新しい接続先へ送ります。続けますか？'
+              )
+            )
+              return;
             const token = await api.login(phrase.value, name.value.trim() || 'LoopDeck3');
             phrase.value = '';
+            if (moving) {
+              await store.switchServer(api.base, token, name.value.trim() || 'LoopDeck3', await new CloudApi(api.base, token).heads());
+              await show();
+              void engine.tick();
+              return;
+            }
             await store.configure({
               key: 'settings',
               apiUrl: api.base,
@@ -126,6 +141,7 @@ export function mountCloudSync(store: CloudStore, repository: StudyRepository, e
       // The endpoint is fixed for almost everyone, so it stays folded away instead of leading the form.
       const endpoint = el('details', 'cloud-sync-endpoint disclosure');
       endpoint.append(el('summary', '', '接続先を変更'), url);
+      if (!url.value || (settings?.setupComplete && url.value !== settings.apiUrl)) endpoint.open = true;
       content.append(field('端末名', name), field('合言葉', phrase), login, endpoint);
       return;
     }

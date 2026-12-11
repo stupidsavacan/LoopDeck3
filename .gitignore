@@ -21,3 +21,6 @@ LoopDeck3.apk
 SHA256SUMS.txt
 packaged.html
 android/build/
+
+# Wrangler local state
+.wrangler/

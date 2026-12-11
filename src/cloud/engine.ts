@@ -98,7 +98,7 @@ export class SyncEngine {
             await mirrorNative(this.store.db);
             continue;
           }
-          const result = nativeReceipt(job.opId) ?? (await api.upload(job.packId, job.opId, job.zip, job.fingerprint!, job.onlyIfAbsent));
+          const result = nativeReceipt(job.opId) ?? (await api.upload(job.packId, job.opId, job.zip, job.fingerprint!, job.onlyIfAbsent, job.sha256));
           if (result.packId !== job.packId || result.contentFingerprint !== job.fingerprint)
             throw new Error('送信結果の教材Fingerprintが一致しません。');
           // A semantic duplicate may acknowledge an older ZIP with different timestamps/SHA.

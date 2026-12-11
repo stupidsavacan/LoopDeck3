@@ -13,7 +13,7 @@ import { StudyRepository } from '../src/storage/studyRepository';
 const databases: LocalDatabase[] = [];
 let disposeUi: (() => void) | undefined;
 beforeEach(() => {
-  vi.stubEnv('VITE_CLOUD_SYNC_ENABLED', undefined);
+  vi.stubEnv('VITE_CLOUD_SYNC_ENABLED', 'false');
   document.body.innerHTML = '<main id="app"><section class="home-screen"><div class="hero"></div></section></main>';
 });
 afterEach(() => {
@@ -32,7 +32,13 @@ function context() {
 }
 const snapshot = (db: LocalDatabase) => Promise.all([...USER_DATA_STORES, ...CLOUD_STORES].map(name => db.all(name)));
 
-it('defaults off and blocks login and all direct API requests before the transport', async () => {
+it('is on by default and only an explicit false build flag pauses it', () => {
+  vi.stubEnv('VITE_CLOUD_SYNC_ENABLED', undefined);
+  expect(isCloudSyncEnabled()).toBe(true);
+  vi.stubEnv('VITE_CLOUD_SYNC_ENABLED', 'false');
+  expect(isCloudSyncEnabled()).toBe(false);
+});
+it('when paused, blocks login and all direct API requests before the transport', async () => {
   expect(isCloudSyncEnabled()).toBe(false);
   const transport = vi.fn();
   const api = new CloudApi('https://sync.test', 'a'.repeat(64), transport);

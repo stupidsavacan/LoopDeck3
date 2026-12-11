@@ -1,4 +1,5 @@
 import { contentFingerprint, sha256, importLoopDeckZip } from '../generated/pack-protocol.mjs';
+import { quickInspectPack } from './upload-check';
 
 export interface SyncEnv {
   SYNC_ENABLED?: string;
@@ -7,6 +8,8 @@ export interface SyncEnv {
   SYNC_PASSPHRASE?: string;
   ALLOWED_ORIGINS?: string;
   ALLOW_NULL_ORIGIN?: string;
+  /** 'true' re-enables full server-side ZIP validation (needs more than the Free plan's 10 ms CPU). */
+  FULL_UPLOAD_VALIDATION?: string;
 }
 export const MAX_ZIP = 32 * 1024 * 1024;
 const enc = new TextEncoder();
@@ -235,11 +238,11 @@ export async function syncApi(request: Request, env: SyncEnv, ctx?: { waitUntil(
       if (
         !origin ||
         !['GET', 'POST'].includes(method ?? '') ||
-        fields.some((h) => !['authorization', 'content-type', 'idempotency-key', 'x-content-fingerprint', 'if-none-match'].includes(h))
+        fields.some((h) => !['authorization', 'content-type', 'idempotency-key', 'x-content-fingerprint', 'x-content-sha256', 'if-none-match'].includes(h))
       )
         fail(403, 'preflight_not_allowed');
       headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key, X-Content-Fingerprint, If-None-Match');
+      headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key, X-Content-Fingerprint, X-Content-SHA256, If-None-Match');
       headers.set('Access-Control-Max-Age', '60');
       return new Response(null, { status: 204, headers });
     }
@@ -379,28 +382,51 @@ export async function syncApi(request: Request, env: SyncEnv, ctx?: { waitUntil(
         fail(415, 'zip_content_type_required');
       response = await serialized(async () => {
         const buffer = await readBounded(request, MAX_ZIP);
-        const hash = await sha256(buffer);
-        const validation = await importLoopDeckZip(
-          { name: 'pack.loopdeck.zip', size: buffer.byteLength, arrayBuffer: async () => buffer } as File,
-          true
-        );
-        if (!validation.ok || !validation.pack) fail(422, 'invalid_pack_zip');
-        if (validation.pack!.packId !== packId) fail(422, 'pack_id_mismatch');
-        let fp = '';
-        try {
-          fp = await contentFingerprint(validation.pack!, validation.assets ?? []);
-        } catch {
-          fail(422, 'invalid_pack_assets');
-        }
         const supplied = request.headers.get('x-content-fingerprint');
-        if (supplied && supplied !== fp) fail(422, 'fingerprint_mismatch');
+        const suppliedSha = request.headers.get('x-content-sha256')?.toLowerCase();
+        if (suppliedSha !== undefined && !/^[a-f0-9]{64}$/.test(suppliedSha)) fail(400, 'invalid_sha256');
+        let fp = '',
+          title = '',
+          questions = 0;
+        if (supplied && /^[a-f0-9]{64}$/.test(supplied) && env.FULL_UPLOAD_VALIDATION !== 'true') {
+          // Fast path: structure and pack identity only; the fingerprint comes from the client.
+          const quick = await quickInspectPack(buffer);
+          if (!quick) fail(422, 'invalid_pack_zip');
+          if (quick!.packId !== packId) fail(422, 'pack_id_mismatch');
+          fp = supplied;
+          title = quick!.title;
+          questions = quick!.questions;
+        } else {
+          const validation = await importLoopDeckZip(
+            { name: 'pack.loopdeck.zip', size: buffer.byteLength, arrayBuffer: async () => buffer } as File,
+            true
+          );
+          if (!validation.ok || !validation.pack) fail(422, 'invalid_pack_zip');
+          if (validation.pack!.packId !== packId) fail(422, 'pack_id_mismatch');
+          try {
+            fp = await contentFingerprint(validation.pack!, validation.assets ?? []);
+          } catch {
+            fail(422, 'invalid_pack_assets');
+          }
+          if (supplied && supplied !== fp) fail(422, 'fingerprint_mismatch');
+          title = validation.pack!.title;
+          questions = validation.pack!.questions.length;
+        }
+        // With X-Content-SHA256 the hash is checked by R2 while storing, not with Worker CPU.
+        const hash = suppliedSha ?? (await sha256(buffer));
         const onlyIfAbsent = request.headers.get('if-none-match') === '*';
         const requestFp = (onlyIfAbsent ? 'create:' : 'upload:') + packId + ':' + fp;
         const cached = await receipt(db, op, requestFp);
         if (cached) return cached;
         const key = 'v1/' + crypto.randomUUID() + '.zip';
         await db.prepare('INSERT INTO cloud_objects(object_key,created_at) VALUES(?,?)').bind(key, Date.now()).run();
-        await bucket.put(key, buffer, { httpMetadata: { contentType: 'application/zip' } });
+        try {
+          await bucket.put(key, buffer, { httpMetadata: { contentType: 'application/zip' }, ...(suppliedSha ? { sha256: suppliedSha } : {}) });
+        } catch (e) {
+          // R2 refuses a body whose SHA-256 differs; the staged key is collected as an orphan.
+          if (suppliedSha) fail(422, 'sha256_mismatch');
+          throw e;
+        }
         const head = await db
           .prepare(
             'SELECT ' +
@@ -420,8 +446,8 @@ export async function syncApi(request: Request, env: SyncEnv, ctx?: { waitUntil(
             sha256: hash,
             size: buffer.byteLength,
             object_key: key,
-            title: validation.pack!.title,
-            questions: validation.pack!.questions.length
+            title,
+            questions
           },
           repair,
           onlyIfAbsent

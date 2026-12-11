@@ -2638,10 +2638,13 @@ function englishTokens(value) {
   if (current) tokens.push(current);
   return tokens;
 }
+var ENGLISH_FILLER_TOKENS = /* @__PURE__ */ new Set(["a", "an", "the", "to", "it", "its", "s", "is", "answer"]);
 function containsEnglishAnswer(input, answer, caseSensitive = false) {
   if (answer.length < 2) return false;
   const target = caseSensitive ? answer : answer.toLowerCase();
-  return englishTokens(input).some((token) => (caseSensitive ? token : token.toLowerCase()) === target);
+  const tokens = englishTokens(input).map((token) => caseSensitive ? token : token.toLowerCase());
+  const hits = tokens.filter((token) => token === target).length;
+  return hits === 1 && tokens.every((token) => token === target || ENGLISH_FILLER_TOKENS.has(token.toLowerCase()));
 }
 function isAcceptableJapaneseExpansion(input, target) {
   if (!JAPANESE_TEXT2.test(target) || target.length < 2 || input.length <= target.length) return false;
@@ -3684,6 +3687,7 @@ async function importLoopDeckZip(file, strictIntegrity = false) {
 export {
   contentFingerprint,
   importLoopDeckZip,
+  inspectZipSafety,
   sha256
 };
 /*! Bundled license information:
