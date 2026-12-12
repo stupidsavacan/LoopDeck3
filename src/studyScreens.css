@@ -1,0 +1,546 @@
+/* Home, module setup and answer feedback: fewer controls on screen at once, same editorial look. */
+
+/* ==== Home: カード/背表紙 and 整理 fold behind 表示・整理 on phones ==== */
+.home-shelf-menu {
+  display: none;
+}
+
+.home-screen .toolbar {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 699px) {
+  .home-section-row:not(.is-organizing) {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .home-shelf-menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 12px;
+    border: 1px solid var(--editorial-line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--editorial-surface);
+    color: var(--editorial-ink);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: var(--weight-heavy);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .home-shelf-menu::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform var(--motion-fast, 0.15s) ease;
+  }
+
+  .home-shelf-menu[aria-expanded='true']::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+
+  .home-shelf-menu:focus-visible {
+    outline: none;
+    box-shadow: var(--editorial-focus);
+  }
+
+  .home-section-row:not(.menu-open) > .home-section-actions {
+    display: none;
+  }
+
+  .home-section-row.menu-open > .home-section-actions {
+    flex-basis: 100%;
+  }
+
+  .home-section-row.menu-open .library-view-toggle {
+    flex: 1;
+  }
+}
+
+/* ==== Module: 問題数, then 学習条件 as one grouped list, then a start bar on the bottom edge ==== */
+.v2-quick-start {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.v2-quick-start:has(> .v2-resume) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.v2-quick-start > .v2-lengths-label {
+  grid-column: 1;
+  margin: 0;
+  color: var(--editorial-subtle);
+  font-size: 0.78rem;
+  font-weight: var(--weight-heavy);
+}
+
+.v2-quick-start:has(> .v2-resume) > .v2-lengths {
+  grid-column: 2;
+}
+
+.v2-conditions {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.v2-group-title {
+  margin: 4px 4px 0;
+  color: var(--editorial-subtle);
+  font-size: 0.75rem;
+  font-weight: var(--weight-black);
+}
+
+/* One white list, one row per picker: the label on the left, the chosen value and a chevron on the right. */
+.v2-condition-list {
+  display: grid;
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--radius-md);
+  background: var(--editorial-surface);
+  overflow: hidden;
+}
+
+.v2-condition-list > .field-label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: var(--control-height);
+  padding: 0 0 0 14px;
+  color: var(--editorial-ink);
+  font-size: 0.9rem;
+  font-weight: var(--weight-heavy);
+}
+
+.v2-condition-list > .field-label[hidden] {
+  display: none;
+}
+
+.v2-condition-list > .field-label:not([hidden]) ~ .field-label:not([hidden]) {
+  border-top: 1px solid var(--editorial-fill);
+}
+
+.v2-condition-list .study-select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 38px 0 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-position: right 14px center;
+  color: var(--editorial-subtle);
+  font-size: 0.9rem;
+  font-weight: var(--weight-bold, 700);
+  text-align: right;
+  text-align-last: right;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.v2-condition-list .study-select:focus {
+  box-shadow: none;
+}
+
+.v2-condition-list > .field-label:has(.study-select:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--editorial-blue);
+}
+
+.v2-condition-list .study-select:disabled {
+  background-color: transparent;
+}
+
+/* 進め方と表示: one row on the page naming what is on; tapping it raises a bottom sheet. */
+.v2-conditions .v2-customize {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--control-height);
+  margin: 4px 0 0;
+  padding: 0 14px;
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--radius-md);
+  background: var(--editorial-surface);
+  color: var(--editorial-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: var(--weight-black);
+  text-align: left;
+  cursor: pointer;
+}
+
+.v2-conditions .v2-customize::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-top: 2px solid var(--editorial-faint);
+  border-right: 2px solid var(--editorial-faint);
+  transform: rotate(45deg);
+}
+
+.v2-conditions .v2-customize:focus-visible {
+  outline: none;
+  box-shadow: var(--editorial-focus);
+}
+
+.v2-customize-title {
+  flex: none;
+}
+
+.v2-customize-state {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--editorial-subtle);
+  font-size: 0.78rem;
+  font-weight: var(--weight-bold, 700);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The sheet: 完了 at the top, grouped full-width switch rows, start at the bottom. */
+.v2-settings-sheet {
+  background: var(--editorial-paper);
+}
+
+.v2-settings-sheet .bottom-sheet-body {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.v2-settings-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.v2-settings-sheet-head h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: var(--weight-black);
+}
+
+.v2-settings-sheet-done {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--editorial-blue);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: var(--weight-heavy);
+  cursor: pointer;
+}
+
+.v2-toggle-groups {
+  display: grid;
+  gap: 10px;
+}
+
+.v2-toggle-group {
+  display: grid;
+  gap: 8px;
+}
+
+.v2-toggle-groups .setting-row {
+  display: grid !important;
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--radius-md);
+  background: var(--editorial-surface);
+  overflow: hidden;
+}
+
+.v2-toggle-groups .setting-row .check-label {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: var(--control-height);
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.9rem;
+  font-weight: var(--weight-bold, 700);
+}
+
+.v2-toggle-groups .setting-row .check-label + .check-label {
+  border-top: 1px solid var(--editorial-fill);
+}
+
+.v2-toggle-groups .flashcard-toggle-notice {
+  margin: 0;
+}
+
+.v2-settings-sheet .v2-settings-sheet-start {
+  min-height: 52px;
+  margin-top: 6px;
+  font-size: 1rem;
+  font-weight: var(--weight-black);
+}
+
+/* Start bar: fixed to the bottom edge like a navigation bar; what will start sits beside or above the button. */
+.module-screen:has(> .v2-start-dock) {
+  padding-bottom: calc(140px + var(--safe-bottom, 0px));
+}
+
+.v2-start-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 12px max(16px, calc((100vw - 940px) / 2 + 16px)) calc(12px + var(--safe-bottom, 0px));
+  border-top: 1px solid var(--editorial-line);
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.v2-start-summary {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--editorial-ink-2);
+  font-size: 0.82rem;
+  font-weight: var(--weight-heavy);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v2-start-dock > .v2-start {
+  min-width: 220px;
+}
+
+/* A finished session shows its own next steps; the bar would only cover them. */
+.module-screen:has(.quiz-mount > .quiz-card.done) > .v2-start-dock {
+  display: none;
+}
+
+.module-screen:has(.quiz-mount > .quiz-card.done) {
+  padding-bottom: 0;
+}
+
+@media (max-width: 760px) {
+  .v2-quick-start:has(> .v2-resume) {
+    grid-template-columns: 1fr;
+  }
+
+  .v2-quick-start:has(> .v2-resume) > .v2-lengths {
+    grid-column: auto;
+  }
+
+  .v2-start-dock {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding-top: 8px;
+  }
+
+  .v2-start-summary {
+    text-align: center;
+  }
+
+  .v2-start-dock > .v2-start {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* ==== Answer feedback: one white sheet under the choices, most important line first ==== */
+.quiz-card .result-area:has(> .result) {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--radius-lg);
+  background: var(--editorial-surface);
+  box-shadow: 0 -12px 34px rgba(21, 31, 59, 0.08);
+}
+
+.quiz-card .result-area > .result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.result .result-verdict {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: var(--weight-black);
+  line-height: 1.4;
+}
+
+.result.correct .result-verdict {
+  background: var(--editorial-success-soft);
+  color: var(--editorial-success-ink);
+}
+
+.result.wrong .result-verdict {
+  background: var(--editorial-danger-soft);
+  color: var(--editorial-danger-ink);
+}
+
+.quiz-card .result .result-answer,
+.quiz-card:has(.choice-btn.is-correct) .result-answer {
+  display: block;
+  flex: 1 1 12em;
+  min-width: 0;
+  color: var(--editorial-ink);
+  font-size: 1.06rem;
+  font-weight: var(--weight-black);
+  line-height: 1.4;
+}
+
+.quiz-card .result > :not(.result-verdict, .result-answer) {
+  flex-basis: 100%;
+}
+
+.quiz-card .result .review-schedule {
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.quiz-card .result .review-schedule-line {
+  color: var(--editorial-subtle);
+  font-size: 0.8rem;
+}
+
+.result-section {
+  display: grid;
+  gap: 8px;
+}
+
+.result-section .explanation {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--editorial-ink);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.result-section .explanation > strong:first-child {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--editorial-subtle);
+  font-size: 0.75rem;
+  font-weight: var(--weight-black);
+}
+
+/* The learner's own answer: secondary, shaded, folded to about four lines. */
+.result-section-picked {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--editorial-fill);
+}
+
+.result-section-picked .explanation,
+.result-section-picked .wrong-answer-explanation {
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.result-section-picked.is-folded .result-section-body {
+  max-height: 6.6em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
+.result-section-toggle {
+  justify-self: start;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--editorial-blue);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: var(--weight-heavy);
+  cursor: pointer;
+}
+
+.result-section-toggle[hidden] {
+  display: none;
+}
+
+.result-section .rival-open {
+  margin-top: 0;
+}
+
+.result-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--editorial-ink-2);
+  font-size: 0.86rem;
+  font-weight: var(--weight-heavy);
+  cursor: pointer;
+}
+
+.result-more > .explanation {
+  padding-bottom: 4px;
+}
+
+.result-section-toggle:focus-visible,
+.result-more > summary:focus-visible {
+  outline: none;
+  box-shadow: var(--editorial-focus);
+  border-radius: 6px;
+}
+
+.result-more > summary {
+  gap: 12px;
+  list-style: none;
+}
+
+.result-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.result-more > summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: -4px 4px 0 auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.result-more[open] > summary::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}

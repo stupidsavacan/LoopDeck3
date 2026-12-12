@@ -4452,41 +4452,4 @@ summary:focus-visible {
     width: auto;
     min-width: 0;
   }
-
-  /* Study switches: equal columns that fill the row, so they end on the same edge as the selects above. */
-  .v2-customize .setting-row {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
-    gap: 10px 12px;
-  }
-
-  .v2-customize .setting-row .check-label {
-    min-width: 0;
-  }
-
-  /* Module with a saved session: resume and "start over" share the right column, so their edges line up. */
-  .v2-quick-start:has(> .v2-resume) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'label resume'
-      'lengths start';
-    row-gap: 12px;
-  }
-
-  .v2-quick-start:has(> .v2-resume) > .v2-quick-label {
-    grid-area: label;
-  }
-
-  .v2-quick-start:has(> .v2-resume) > .v2-resume {
-    grid-area: resume;
-  }
-
-  .v2-quick-start:has(> .v2-resume) > .v2-lengths {
-    grid-area: lengths;
-    justify-self: start;
-  }
-
-  .v2-quick-start:has(> .v2-resume) > .v2-start {
-    grid-area: start;
-  }
 }

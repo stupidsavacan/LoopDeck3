@@ -53,9 +53,10 @@ async function touchDrag(page, locator, dx, dy, beforeEnd) {
   }
 }
 async function start(page) {
-  await page.locator('.v2-customize > summary').click();
+  await page.locator('.v2-customize').click();
   await page.getByLabel('シャッフル', { exact: false }).uncheck();
   await page.getByLabel('正解時', { exact: false }).uncheck();
+  await page.getByRole('button', { name: '完了', exact: true }).click();
   await page.getByRole('button', { name: '学習を始める', exact: true }).click();
   await expect(page.locator('.question-prompt')).toBeVisible();
 }
@@ -171,7 +172,6 @@ test('combined text image and visual references fit phone and desktop screens', 
   await page.getByRole('button', { name: /^今日はここまで/ }).click();
   // Returning reloads the module asynchronously; do not toggle the departing screen's details.
   await expect(page.locator('.quiz-mount .quiz-card.done')).toHaveCount(0);
-  await page.locator('.v2-customize > summary').click();
   await page.getByLabel('回答形式').selectOption('flashcard');
   await page.getByRole('button', { name: '学習を始める', exact: true }).click();
   for (const question of questions) {
@@ -214,12 +214,13 @@ for (const width of [412, 1280]) test(`flashcard tap swipe result retry and resu
   await page.locator('input[type=file]').setInputFiles({ name: 'cards.loopdeck.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
   await page.getByRole('button', { name: 'この教材を取り込む', exact: true }).click();
   await expect(page.locator('.home-screen')).toBeVisible(); await go(page, 'module/flashcard-qa');
-  await page.locator('.v2-customize > summary').click();
   await expect(page.getByLabel('回答形式').locator('option')).toHaveText(['自動', '4択', '入力', 'カード']);
+  await page.locator('.v2-customize').click();
   await page.getByLabel('シャッフル', { exact: false }).uncheck();
   const autoNext = page.getByLabel('正解時', { exact: false });
   const autoReveal = page.getByLabel('10秒無操作', { exact: false });
   await autoNext.check(); await autoReveal.check();
+  await page.getByRole('button', { name: '完了', exact: true }).click();
   await page.getByLabel('回答形式').selectOption('flashcard');
   await expect(autoNext).toBeDisabled(); await expect(autoNext).toBeChecked();
   await expect(autoReveal).toBeDisabled(); await expect(autoReveal).toBeChecked();
