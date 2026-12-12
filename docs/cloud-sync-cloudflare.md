@@ -47,6 +47,34 @@ R2を初めて使うときは、ダッシュボードでR2のサブスクリプ�
 
 アカウントのworkers.devサブドメインは `loopdeck3`、Worker名は `app` と `sync`。Webは `dist/` を静的アセットとして配信する。アプリ・単体HTML・APKには同期APIのURLが最初から入っている。
 
+## mainへのマージで自動デプロイ
+
+[.github/workflows/deploy-cloudflare.yml](../.github/workflows/deploy-cloudflare.yml) が、mainへのpush（PRのマージ）のたびに動く。
+
+- **Web（`app`）**: 毎回デプロイする。`npm run lint`・`npm test`・`npm run build` が通ったときだけ、`dist/` を公開する
+- **同期API（`sync`）**: `server/` 以下、または同期APIに同梱するプロトコルの元ファイル（[protocol.json](../server/generated/protocol.json) の `sources`）が変わったときだけデプロイする。デプロイ前にサーバーの型検査と `npm run test:cloud-server` を通す。続けて `d1 migrations apply --remote` を実行する（未適用のマイグレーションがなければ何もしない）。同期APIを先に公開し、成功したらWebを公開する
+- デプロイは同時に1つだけ動く。後から来たものは前の完了を待つ
+- Actionsタブの「Deploy to Cloudflare」から手動でも実行できる（`deploy_sync` にチェックを入れると同期APIも公開する）
+- `VITE_*` の環境変数は不要（同期は既定で有効）。`SYNC_PASSPHRASE` はCloudflare側に保存済みなので、デプロイしても消えない
+
+### 最初に一度だけ行う設定
+
+APIトークンの値はチャットやファイルに貼らず、GitHubのSecretsにだけ保存する。
+
+1. **APIトークンを作る**: Cloudflareダッシュボード → 右上のプロフィール → **API Tokens** → **Create Token** → テンプレート **Edit Cloudflare Workers** の **Use template**
+   - 権限に **Account → D1 → Edit** を追加する（マイグレーション用）。テンプレートには Workers Scripts: Edit、Workers R2 Storage: Edit、Account Settings: Read などが入っている。これはそのまま残す
+   - **Account Resources** は自分のアカウントだけ、**Zone Resources** は All zones from an account（自分のアカウント）にする
+   - **Continue to summary** → **Create Token**。表示された値をコピーする（一度しか表示されない）
+2. **Account IDを調べる**: ダッシュボードの **Workers & Pages** を開くと、右側（または **Account details**）に **Account ID** が出る。`npx wrangler whoami` でも分かる
+3. **GitHubに2つのSecretを登録する**: リポジトリの **Settings → Secrets and variables → Actions → New repository secret**
+   - `CLOUDFLARE_API_TOKEN` … 手順1の値
+   - `CLOUDFLARE_ACCOUNT_ID` … 手順2の値
+
+   コマンドなら `gh secret set CLOUDFLARE_API_TOKEN` と `gh secret set CLOUDFLARE_ACCOUNT_ID` を実行し、尋ねられたら値を貼る（コマンド行に値を書かない）
+4. **確認する**: Actionsタブで「Deploy to Cloudflare」を **Run workflow** で実行し、緑になればよい。Secretが未設定だと、デプロイのジョブは「Set the CLOUDFLARE_API_TOKEN …」というエラーで止まる
+
+手動の `npm run deploy:web` / `npm run deploy:sync` も今までどおり使える。
+
 ## 旧Sitesからの移行
 
 1. 教材と履歴をコピーする（任意）。旧サーバーが応答している間に `server/` で実行する。
