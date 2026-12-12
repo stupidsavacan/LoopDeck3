@@ -806,8 +806,9 @@
     grid-column: 1 / -1;
   }
 
-  /* Half the width, so the phone-sized headline would wrap every few characters. */
-  .quiz-card:not(.done) .question-prompt {
+  /* Half the width, so the phone-sized headline would wrap every few characters.
+     A question with a picture keeps its own smaller size. */
+  .quiz-card:not(.done):not(.with-question-image) .question-prompt {
     font-size: clamp(1.6rem, 2.3vw, 2.4rem);
   }
 

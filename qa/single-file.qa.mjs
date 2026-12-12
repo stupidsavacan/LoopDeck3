@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
-import { fixture, seed } from './fixtures.mjs';
+import { closeStudySettings, fixture, openStudySettings, seed } from './fixtures.mjs';
 
 const artifact = resolve(process.env.QA_ARTIFACT || 'LoopDeck3.html');
 const url = process.env.QA_BASE_URL || pathToFileURL(artifact).href;
@@ -53,10 +53,10 @@ async function touchDrag(page, locator, dx, dy, beforeEnd) {
   }
 }
 async function start(page) {
-  await page.locator('.v2-customize').click();
+  await openStudySettings(page);
   await page.getByLabel('シャッフル', { exact: false }).uncheck();
   await page.getByLabel('正解時', { exact: false }).uncheck();
-  await page.getByRole('button', { name: '完了', exact: true }).click();
+  await closeStudySettings(page);
   await page.getByRole('button', { name: '学習を始める', exact: true }).click();
   await expect(page.locator('.question-prompt')).toBeVisible();
 }
@@ -215,12 +215,12 @@ for (const width of [412, 1280]) test(`flashcard tap swipe result retry and resu
   await page.getByRole('button', { name: 'この教材を取り込む', exact: true }).click();
   await expect(page.locator('.home-screen')).toBeVisible(); await go(page, 'module/flashcard-qa');
   await expect(page.getByLabel('回答形式').locator('option')).toHaveText(['自動', '4択', '入力', 'カード']);
-  await page.locator('.v2-customize').click();
+  await openStudySettings(page);
   await page.getByLabel('シャッフル', { exact: false }).uncheck();
   const autoNext = page.getByLabel('正解時', { exact: false });
   const autoReveal = page.getByLabel('10秒無操作', { exact: false });
   await autoNext.check(); await autoReveal.check();
-  await page.getByRole('button', { name: '完了', exact: true }).click();
+  await closeStudySettings(page);
   await page.getByLabel('回答形式').selectOption('flashcard');
   await expect(autoNext).toBeDisabled(); await expect(autoNext).toBeChecked();
   await expect(autoReveal).toBeDisabled(); await expect(autoReveal).toBeChecked();
@@ -561,7 +561,8 @@ test('review, bookmarks, browser history, debug clear and reduced-height input',
   await layout(page, info, 'keyboard-result');
   await page.setViewportSize({ width: 1280, height: 720 });
   await go(page, 'module/qa-module-0');
-  await page.getByRole('button', { name: 'ホーム', exact: true }).click();
+  // Wide screens also show ホーム in the sidebar; this is the module's own back button.
+  await page.locator('.module-topbar').getByRole('button', { name: 'ホーム', exact: true }).click();
   await expect(page.locator('.home-screen')).toBeVisible();
   await page.goBack(); await expect(page.locator('.module-screen')).toBeVisible();
   await page.goForward(); await expect(page.locator('.home-screen')).toBeVisible();
