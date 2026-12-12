@@ -29,7 +29,9 @@ export const USER_LOCAL_STORAGE_KEYS: readonly string[] = [
   'loopdeck3.library.last-module',
   'loopdeck3.weekly.seen',
   'loopdeck3.library.view',
-  'loopdeck3.library.layout.v1'
+  'loopdeck3.library.layout.v1',
+  // Which folders the wide sidebar keeps open.
+  'loopdeck3.sidebar.open-folders'
 ];
 export const USER_LOCAL_STORAGE_PREFIXES: readonly string[] = [
   'loopdeck3.session.',

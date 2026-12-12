@@ -1,10 +1,10 @@
 import { version } from '../../package.json';
 import type { Navigation, ScreenContext } from '../app/context';
 import { currentStreak } from '../core/analyticsEngine';
-import { endOfLocalCalendarDay, startOfLocalCalendarDay } from '../core/calendarDay';
+import { startOfLocalCalendarDay } from '../core/calendarDay';
 import { buildExamPlan, examCountdownLabel, examFolders, examLoopOptions, nearestExamPlan } from '../core/examPlan';
-import { indexCardsByQuestion, moduleMastery } from '../core/mastery';
-import type { Attempt, ModuleInfo, ReviewCard } from '../core/models';
+import { dueTodayByModule, indexCardsByQuestion, moduleMastery } from '../core/mastery';
+import type { Attempt, ModuleInfo } from '../core/models';
 import { activeReviewCards, buildTodayPlan } from '../core/todayPlan';
 import { buildWeeklyRecap, weekStartOf } from '../core/weeklyRecap';
 import { getActiveModules, getActiveQuestions } from '../packs/packResolver';
@@ -104,18 +104,6 @@ function relativeTime(savedAt: string, now: Date): string {
   }
   const days = Math.ceil((startOfLocalCalendarDay(now) - time) / 86_400_000);
   return days <= 1 ? '昨日' : `${days}日前`;
-}
-
-function dueTodayByModule(cards: ReviewCard[], now: Date): Map<string, number> {
-  const end = endOfLocalCalendarDay(now);
-  const questionsByModule = new Map<string, Set<string>>();
-  for (const card of cards) {
-    if (card.suspended || card.state === 'suspended' || !card.dueAt || Date.parse(card.dueAt) > end) continue;
-    const ids = questionsByModule.get(card.moduleId) ?? new Set<string>();
-    ids.add(card.questionId);
-    questionsByModule.set(card.moduleId, ids);
-  }
-  return new Map([...questionsByModule].map(([moduleId, ids]) => [moduleId, ids.size]));
 }
 
 /** Diagnostics stay on home; materials, data and PDF worksheets live in the 教材 tab. */

@@ -18,11 +18,9 @@ import {
   type QuizSession
 } from '../core/sessionEngine';
 import { summarizeReviewSchedule } from '../core/scheduler';
-import { getActiveModules, getModuleById, getQuestionsForModule } from '../packs/packResolver';
-import { buildHomeFolders } from '../core/homeFolders';
+import { getModuleById, getQuestionsForModule } from '../packs/packResolver';
 import { indexCardsByQuestion, moduleMastery } from '../core/mastery';
 import { endOfLocalCalendarDay, startOfLocalCalendarDay } from '../core/calendarDay';
-import { readLibraryLayout } from '../storage/libraryLayout';
 import type { Attempt, ReviewCard } from '../core/models';
 
 import {
@@ -613,7 +611,7 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
   startPanel.append(quick, dock);
   const conditionsColumn = el('div', 'module-conditions-column');
   conditionsColumn.append(settingsCard, inlineToggles);
-  screen.append(header, info, startPanel, conditionsColumn, renderDeckList(), quizMount);
+  screen.append(header, info, startPanel, conditionsColumn, quizMount);
   root.append(screen);
 
   void Promise.resolve()
@@ -621,55 +619,8 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
     .then((cards) => {
       if (!isCurrent()) return;
       fillCoverStats(coverStats, module, attempts, cards, new Date());
-      fillDeckMastery(cards);
     })
     .catch(() => {
       // The numbers are a summary; the screen works without them.
     });
-
-  /** The decks of this module's folder, for the wide sidebar (PC) or list pane (iPad landscape). */
-  function renderDeckList(): HTMLElement {
-    const visible = getActiveModules(packView).filter((item) => item.questionIds.length > 0);
-    const byId = new Map(visible.map((item) => [item.id, item]));
-    const folders = buildHomeFolders(packView.packs, visible, readLibraryLayout());
-    const folder = folders.find((item) => item.moduleIds.includes(module.id));
-    const pane = el('section', 'module-deck-list');
-    pane.dataset.navSlot = 'module-decks';
-    pane.setAttribute('aria-label', folder ? `${folder.title}の教材` : '教材');
-    const today = button('今日のループを始める', 'module-deck-today');
-    today.onclick = context.navigation.today;
-    pane.append(today, el('p', 'module-deck-folder', folder?.title ?? '教材'));
-    const list = el('div', 'module-deck-items');
-    for (const id of folder?.moduleIds ?? [module.id]) {
-      const item = byId.get(id);
-      if (!item) continue;
-      const current = item.id === module.id;
-      const link = button('', current ? 'module-deck-item is-current' : 'module-deck-item');
-      link.dataset.moduleId = item.id;
-      link.style.setProperty('--deck-accent', moduleMeta(item).accent);
-      if (current) link.setAttribute('aria-current', 'page');
-      const mark = el('span', 'module-deck-mark');
-      mark.append(createUiIcon(iconNameForModule(item), 'module-deck-svg'));
-      const text = el('span', 'module-deck-text');
-      text.append(el('strong', '', item.title), el('small', 'module-deck-meta', `${item.questionIds.length}問`));
-      link.append(mark, text);
-      link.onclick = () => {
-        if (!current) context.navigation.module(item.id);
-      };
-      list.append(link);
-    }
-    pane.append(list);
-    return pane;
-  }
-
-  function fillDeckMastery(cards: ReviewCard[]): void {
-    const byQuestion = indexCardsByQuestion(cards);
-    const visible = new Map(getActiveModules(packView).map((item) => [item.id, item]));
-    for (const link of root.querySelectorAll<HTMLElement>('.module-deck-item[data-module-id]')) {
-      const item = visible.get(link.dataset.moduleId ?? '');
-      const meta = link.querySelector('.module-deck-meta');
-      if (!item || !meta) continue;
-      meta.textContent = `${item.questionIds.length}問 ・ 習熟 ${Math.round(moduleMastery(item, byQuestion).ratio * 100)}%`;
-    }
-  }
 }
