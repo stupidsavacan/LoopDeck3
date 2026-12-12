@@ -1,3 +1,4 @@
+import { endOfLocalCalendarDay } from './calendarDay';
 import type { ModuleInfo, ReviewCard } from './models';
 
 /** How well a question is held, judged from its review cards only. */
@@ -47,4 +48,17 @@ export function moduleMastery(module: Pick<ModuleInfo, 'questionIds'>, cardsByQu
   for (const questionId of new Set(module.questionIds)) counts[questionMasteryLevel(cardsByQuestion.get(questionId))] += 1;
   const total = counts.unseen + counts.weak + counts.learning + counts.solid;
   return { total, counts, ratio: total ? (counts.solid + counts.learning * 0.5) / total : 0 };
+}
+
+/** Questions per module due by the end of today; suspended cards wait. */
+export function dueTodayByModule(cards: readonly ReviewCard[], now: Date): Map<string, number> {
+  const end = endOfLocalCalendarDay(now);
+  const questionsByModule = new Map<string, Set<string>>();
+  for (const card of cards) {
+    if (card.suspended || card.state === 'suspended' || !card.dueAt || Date.parse(card.dueAt) > end) continue;
+    const ids = questionsByModule.get(card.moduleId) ?? new Set<string>();
+    ids.add(card.questionId);
+    questionsByModule.set(card.moduleId, ids);
+  }
+  return new Map([...questionsByModule].map(([moduleId, ids]) => [moduleId, ids.size]));
 }

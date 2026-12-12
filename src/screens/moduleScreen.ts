@@ -3,6 +3,9 @@ import type { ScreenContext } from '../app/context';
 import { encodeStudyCategory } from '../core/studyCategory';
 import { buildQuizAnswerSources } from '../core/reviewPersistence';
 import type { ModuleInfo, StudySettings } from '../core/models';
+
+/** From this width the module shows its conditions and start panel side by side, with no sheet. */
+const WIDE_LAYOUT_QUERY = '(min-width: 1024px)';
 import { canAutoReverseQuestion, getModuleStudyQuestionModes, getStudyQuestionModeLabel } from '../core/questionPresentation';
 import {
   buildRangeOptions,
@@ -16,6 +19,9 @@ import {
 } from '../core/sessionEngine';
 import { summarizeReviewSchedule } from '../core/scheduler';
 import { getModuleById, getQuestionsForModule } from '../packs/packResolver';
+import { indexCardsByQuestion, moduleMastery } from '../core/mastery';
+import { endOfLocalCalendarDay, startOfLocalCalendarDay } from '../core/calendarDay';
+import type { Attempt, ReviewCard } from '../core/models';
 
 import {
   readStoredSession,
@@ -53,6 +59,46 @@ function makeSelect(labelText: string, className = 'study-select'): { wrap: HTML
   const select = el('select', className);
   wrap.append(label, select);
   return { wrap, select };
+}
+
+function lastStudiedLabel(time: string | undefined, now: Date): string {
+  if (!time) return '未学習';
+  const at = Date.parse(time);
+  if (!Number.isFinite(at)) return '—';
+  if (at >= startOfLocalCalendarDay(now)) {
+    const saved = new Date(at);
+    return `今日 ${saved.getHours()}:${String(saved.getMinutes()).padStart(2, '0')}`;
+  }
+  const days = Math.ceil((startOfLocalCalendarDay(now) - at) / 86_400_000);
+  return days <= 1 ? '昨日' : `${days}日前`;
+}
+
+function coverStat(label: string, value: string): HTMLElement {
+  const stat = el('div', 'module-cover-stat');
+  stat.append(el('span', '', label), el('strong', '', value));
+  return stat;
+}
+
+/** Four numbers on the wide cover: mastery, accuracy, due today and the last session. */
+function fillCoverStats(target: HTMLElement, module: ModuleInfo, attempts: Attempt[], cards: ReviewCard[], now: Date): void {
+  const own = attempts.filter((attempt) => attempt.moduleId === module.id);
+  const graded = own.filter((attempt) => attempt.result !== 'revealed');
+  const accuracy = graded.length ? `${Math.round((graded.filter((attempt) => attempt.result === 'correct').length / graded.length) * 100)}%` : '—';
+  const ownCards = cards.filter((card) => card.moduleId === module.id);
+  const end = endOfLocalCalendarDay(now);
+  const due = new Set(
+    ownCards
+      .filter((card) => !card.suspended && card.state !== 'suspended' && card.dueAt && Date.parse(card.dueAt) <= end)
+      .map((card) => card.questionId)
+  ).size;
+  const mastery = Math.round(moduleMastery(module, indexCardsByQuestion(ownCards)).ratio * 100);
+  const last = own.reduce<string | undefined>((latest, attempt) => (!latest || attempt.answeredAt > latest ? attempt.answeredAt : latest), undefined);
+  target.replaceChildren(
+    coverStat('習熟', `${mastery}%`),
+    coverStat('正答率', accuracy),
+    coverStat('復習待ち', `${due}`),
+    coverStat('最終学習', lastStudiedLabel(last, now))
+  );
 }
 
 export async function renderModuleScreen(context: ScreenContext & { moduleId: string }): Promise<void> {
@@ -143,6 +189,9 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
   const stats = el('div', 'stats-row');
   stats.append(el('span', '', `${questions.length}問`), ...tagNames.map((tag) => el('span', 'tag', tag)));
   info.append(stats);
+  const coverStats = el('div', 'module-cover-stats');
+  coverStats.setAttribute('aria-label', 'この教材の成績');
+  info.append(coverStats);
 
   // 学習条件: the pickers stay in view as one grouped list; the switches fold under 進め方と表示.
   const settingsCard = el('section', 'v2-conditions');
@@ -535,6 +584,43 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
   updateDockSummary();
   dock.append(dockSummary, start);
 
-  screen.append(header, info, quick, settingsCard, dock, quizMount);
+  // Wide layouts have room for every switch, so 進め方と表示 sits open beside the pickers instead of in a sheet.
+  const inlineToggles = el('section', 'v2-settings-inline');
+  inlineToggles.setAttribute('aria-label', '進め方と表示');
+  const wideLayout = typeof matchMedia === 'function' ? matchMedia(WIDE_LAYOUT_QUERY) : undefined;
+  const placeToggles = () => {
+    if (wideLayout?.matches) {
+      closeSheet();
+      if (toggleBody.parentElement !== inlineToggles) inlineToggles.append(toggleBody);
+    } else if (toggleBody.parentElement !== sheetBody) {
+      sheetBody.insertBefore(toggleBody, sheetStart);
+    }
+  };
+  placeToggles();
+  const onLayoutChange = () => {
+    if (!screen.isConnected) {
+      wideLayout?.removeEventListener('change', onLayoutChange);
+      return;
+    }
+    placeToggles();
+  };
+  wideLayout?.addEventListener('change', onLayoutChange);
+
+  // Phones read these wrappers as plain flow (display: contents); wide layouts make them two columns.
+  const startPanel = el('div', 'module-start-panel');
+  startPanel.append(quick, dock);
+  const conditionsColumn = el('div', 'module-conditions-column');
+  conditionsColumn.append(settingsCard, inlineToggles);
+  screen.append(header, info, startPanel, conditionsColumn, quizMount);
   root.append(screen);
+
+  void Promise.resolve()
+    .then(() => studyStore.getReviewCards())
+    .then((cards) => {
+      if (!isCurrent()) return;
+      fillCoverStats(coverStats, module, attempts, cards, new Date());
+    })
+    .catch(() => {
+      // The numbers are a summary; the screen works without them.
+    });
 }

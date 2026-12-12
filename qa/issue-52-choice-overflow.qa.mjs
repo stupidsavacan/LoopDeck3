@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { closeStudySettings, openStudySettings } from './fixtures.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { seed } from './fixtures.mjs';
@@ -13,10 +14,10 @@ async function go(page, route) {
 
 async function start(page) {
   await expect(page.locator('.module-screen')).toBeVisible();
-  await page.locator('.v2-customize').click();
+  await openStudySettings(page);
   await page.getByLabel('シャッフル', { exact: false }).uncheck();
   await page.getByLabel('正解時', { exact: false }).uncheck();
-  await page.getByRole('button', { name: '完了', exact: true }).click();
+  await closeStudySettings(page);
   await page.getByRole('button', { name: '学習を始める', exact: true }).click();
   await expect(page.locator('.question-prompt')).toBeVisible();
 }

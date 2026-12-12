@@ -1,10 +1,10 @@
 import { version } from '../../package.json';
 import type { Navigation, ScreenContext } from '../app/context';
 import { currentStreak } from '../core/analyticsEngine';
-import { endOfLocalCalendarDay, startOfLocalCalendarDay } from '../core/calendarDay';
+import { startOfLocalCalendarDay } from '../core/calendarDay';
 import { buildExamPlan, examCountdownLabel, examFolders, examLoopOptions, nearestExamPlan } from '../core/examPlan';
-import { indexCardsByQuestion, moduleMastery } from '../core/mastery';
-import type { ModuleInfo, ReviewCard } from '../core/models';
+import { dueTodayByModule, indexCardsByQuestion, moduleMastery } from '../core/mastery';
+import type { Attempt, ModuleInfo } from '../core/models';
 import { activeReviewCards, buildTodayPlan } from '../core/todayPlan';
 import { buildWeeklyRecap, weekStartOf } from '../core/weeklyRecap';
 import { getActiveModules, getActiveQuestions } from '../packs/packResolver';
@@ -72,6 +72,27 @@ const MASTERED_SPINE_RATIO = 0.9;
 interface ModuleProgress {
   ratio: number;
   dueToday: number;
+  lastStudied?: string;
+}
+
+type LibraryView = 'list' | 'cards' | 'shelf';
+const LIBRARY_VIEW_LABELS: Record<LibraryView, string> = { list: '一覧', cards: 'カード', shelf: '背表紙' };
+/** The wide layouts (PC, iPad landscape) open on the table; phones keep the cards. */
+const WIDE_LAYOUT_QUERY = '(min-width: 1024px)';
+
+function initialLibraryView(): LibraryView {
+  const stored = safeGetStorage(LIBRARY_VIEW_KEY);
+  if (stored === 'shelf' || stored === 'list' || stored === 'cards') return stored;
+  return typeof matchMedia === 'function' && matchMedia(WIDE_LAYOUT_QUERY).matches ? 'list' : 'cards';
+}
+
+function lastStudiedByModule(attempts: Attempt[]): Map<string, string> {
+  const latest = new Map<string, string>();
+  for (const attempt of attempts) {
+    const previous = latest.get(attempt.moduleId);
+    if (!previous || attempt.answeredAt > previous) latest.set(attempt.moduleId, attempt.answeredAt);
+  }
+  return latest;
 }
 
 function relativeTime(savedAt: string, now: Date): string {
@@ -85,23 +106,45 @@ function relativeTime(savedAt: string, now: Date): string {
   return days <= 1 ? '昨日' : `${days}日前`;
 }
 
-function dueTodayByModule(cards: ReviewCard[], now: Date): Map<string, number> {
-  const end = endOfLocalCalendarDay(now);
-  const questionsByModule = new Map<string, Set<string>>();
-  for (const card of cards) {
-    if (card.suspended || card.state === 'suspended' || !card.dueAt || Date.parse(card.dueAt) > end) continue;
-    const ids = questionsByModule.get(card.moduleId) ?? new Set<string>();
-    ids.add(card.questionId);
-    questionsByModule.set(card.moduleId, ids);
-  }
-  return new Map([...questionsByModule].map(([moduleId, ids]) => [moduleId, ids.size]));
-}
-
 /** Diagnostics stay on home; materials, data and PDF worksheets live in the 教材 tab. */
 function renderHomeTools(navigation: Navigation): HTMLElement[] {
   const diagnostics = button(`LoopDeck3 v${version} · 診断`, 'version-trigger');
   diagnostics.onclick = navigation.debugLog;
   return [diagnostics];
+}
+
+function renderShortcutHelp(): HTMLElement {
+  const help = el('section', 'home-shortcuts');
+  help.setAttribute('aria-label', 'キーボード操作');
+  for (const [key, label] of [
+    ['Enter', '今日のループを始める'],
+    ['/', '教材を検索'],
+    ['R', '復習を始める']
+  ] as const) {
+    help.append(el('kbd', '', key), el('span', '', label));
+  }
+  return help;
+}
+
+function renderPlanCard(review: number, fresh: number, minutes: number, onReview: () => void): HTMLElement {
+  const card = el('section', 'home-aside-card home-plan-card');
+  card.append(el('h2', '', '今日の予定'));
+  const stats = el('div', 'home-plan-stats');
+  for (const [label, value, unit, tone] of [
+    ['復習待ち', review, '', 'due'],
+    ['新出', fresh, '', 'fresh'],
+    ['目安', minutes, '分', 'time']
+  ] as const) {
+    const stat = el('div', `home-plan-stat is-${tone}`);
+    const number = el('strong', '', String(value));
+    if (unit) number.append(el('small', '', unit));
+    stat.append(el('span', '', label), number);
+    stats.append(stat);
+  }
+  const action = button('復習を始める', 'home-aside-action');
+  action.onclick = onReview;
+  card.append(stats, action);
+  return card;
 }
 
 export function renderHomeScreen(context: ScreenContext): void {
@@ -121,13 +164,19 @@ export function renderHomeScreen(context: ScreenContext): void {
   let hero = renderTodayHeroLoading();
   const resumeSlot = el('div', 'resume-slot');
   const weeklySlot = el('div', 'resume-slot weekly-slot');
-  let view: 'cards' | 'shelf' = safeGetStorage(LIBRARY_VIEW_KEY) === 'shelf' ? 'shelf' : 'cards';
+  // Wide layouts give these their own column; on phones the aside dissolves into the page flow.
+  const aside = el('aside', 'home-aside');
+  aside.setAttribute('aria-label', '今日の予定と最近の記録');
+  const planSlot = el('div', 'home-aside-slot');
+  const mistakesSlot = el('div', 'home-aside-slot');
+  aside.append(resumeSlot, weeklySlot, planSlot, mistakesSlot, renderShortcutHelp());
+  let view: LibraryView = initialLibraryView();
   const shelfHeading = el('div', 'home-section-row');
   const viewToggle = el('div', 'library-view-toggle');
   viewToggle.setAttribute('role', 'group');
   viewToggle.setAttribute('aria-label', '教材の表示');
-  const viewButtons = (['cards', 'shelf'] as const).map((value) => {
-    const option = button(value === 'cards' ? 'カード' : '背表紙', 'library-view-option');
+  const viewButtons = (['list', 'cards', 'shelf'] as const).map((value) => {
+    const option = button(LIBRARY_VIEW_LABELS[value], 'library-view-option');
     option.onclick = () => {
       view = value;
       safeSetStorage(LIBRARY_VIEW_KEY, value);
@@ -175,6 +224,21 @@ export function renderHomeScreen(context: ScreenContext): void {
     const progress = progressByModule.get(moduleId);
     if (!progress) return;
     const percent = Math.round(progress.ratio * 100);
+    if (node.classList.contains('module-row')) {
+      const mastery = node.querySelector<HTMLElement>('.module-row-mastery');
+      if (mastery) {
+        mastery.style.setProperty('--mastery', `${percent}%`);
+        mastery.querySelector('.module-row-percent')!.textContent = `${percent}%`;
+      }
+      const last = node.querySelector('.module-row-last');
+      if (last) last.textContent = progress.lastStudied ? relativeTime(progress.lastStudied, new Date()) : '未学習';
+      const due = node.querySelector<HTMLElement>('.module-row-due');
+      if (due) {
+        due.textContent = progress.dueToday ? `${progress.dueToday}問 待ち` : '—';
+        due.classList.toggle('has-due', progress.dueToday > 0);
+      }
+      return;
+    }
     if (node.classList.contains('module-spine')) {
       node.style.setProperty('--mastery', `${percent}%`);
       node.classList.toggle('is-mastered', progress.ratio >= MASTERED_SPINE_RATIO);
@@ -242,10 +306,45 @@ export function renderHomeScreen(context: ScreenContext): void {
     return spine;
   }
 
+  /** One table row: the wide layouts compare decks side by side instead of scanning cards. */
+  function renderModuleRow(module: ModuleInfo): HTMLButtonElement {
+    const meta = moduleMeta(module);
+    const row = el('button', 'module-row');
+    row.type = 'button';
+    row.style.setProperty('--deck-accent', meta.accent);
+    row.onclick = () => openModule(module.id);
+    const name = el('span', 'module-row-name');
+    const icon = el('span', 'module-row-icon');
+    icon.append(createUiIcon(iconNameForModule(module), 'module-row-svg'));
+    const title = el('span', 'module-row-title');
+    title.append(el('strong', '', module.title), el('small', '', meta.subtitle));
+    name.append(icon, title);
+    const mastery = el('span', 'module-row-mastery');
+    mastery.append(el('span', 'module-row-bar'), el('span', 'module-row-percent', '—'));
+    row.append(
+      name,
+      el('span', 'module-row-count', `${module.questionIds.length}問`),
+      mastery,
+      el('span', 'module-row-last', '—'),
+      el('span', 'module-row-due', '—')
+    );
+    progressNodes.set(module.id, [...(progressNodes.get(module.id) ?? []).filter((node) => screen.contains(node)), row]);
+    fillProgress(row, module.id);
+    return row;
+  }
+
+  function renderRowHeader(): HTMLElement {
+    const head = el('div', 'module-row-head');
+    head.setAttribute('aria-hidden', 'true');
+    for (const label of ['教材', '問題数', '習熟', '最終学習', '次の復習']) head.append(el('span', '', label));
+    return head;
+  }
+
   function renderSearchResults(modules: ModuleInfo[]): void {
     clear(list);
-    list.className = 'module-grid search-grid';
-    for (const module of modules) list.append(renderModuleCard(module));
+    list.className = view === 'list' ? 'module-table search-grid' : 'module-grid search-grid';
+    if (view === 'list' && modules.length) list.append(renderRowHeader());
+    for (const module of modules) list.append(view === 'list' ? renderModuleRow(module) : renderModuleCard(module));
     if (!modules.length) {
       list.append(el('div', 'empty-state', '該当する教材がありません。'));
     }
@@ -268,8 +367,11 @@ export function renderHomeScreen(context: ScreenContext): void {
     const exam = renderFolderExam(folder);
 
     const shelf = view === 'shelf';
-    const content = el('div', `${isOpen ? 'folder-content open' : 'folder-content'}${shelf ? ' shelf' : ''}`);
-    if (isOpen) for (const module of modules) content.append(shelf ? renderModuleSpine(module) : renderModuleCard(module));
+    const table = view === 'list';
+    const content = el('div', `${isOpen ? 'folder-content open' : 'folder-content'}${shelf ? ' shelf' : ''}${table ? ' module-table' : ''}`);
+    if (isOpen && table) content.append(renderRowHeader());
+    if (isOpen)
+      for (const module of modules) content.append(shelf ? renderModuleSpine(module) : table ? renderModuleRow(module) : renderModuleCard(module));
     head.onclick = () => {
       setFolderOpen(folder, !isOpen);
       renderList();
@@ -343,6 +445,58 @@ export function renderHomeScreen(context: ScreenContext): void {
     resumeSlot.replaceChildren(banner);
   }
 
+  /** The last few questions answered wrong, newest first, one entry per question. */
+  function renderRecentMistakes(attempts: Attempt[], questionsById: Map<string, { prompt: string }>): void {
+    const seen = new Set<string>();
+    const recent: Attempt[] = [];
+    for (const attempt of [...attempts].sort((a, b) => (a.answeredAt < b.answeredAt ? 1 : -1))) {
+      if (attempt.result !== 'wrong' || seen.has(attempt.questionId)) continue;
+      if (!modulesById.has(attempt.moduleId) || !questionsById.has(attempt.questionId)) continue;
+      seen.add(attempt.questionId);
+      recent.push(attempt);
+      if (recent.length === 3) break;
+    }
+    if (!recent.length) {
+      mistakesSlot.replaceChildren();
+      return;
+    }
+    const card = el('section', 'home-aside-card home-mistakes-card');
+    card.append(el('h2', '', '最近まちがえた'));
+    for (const attempt of recent) {
+      const item = button('', 'home-mistake');
+      item.append(
+        el('strong', '', questionsById.get(attempt.questionId)!.prompt),
+        el('span', '', modulesById.get(attempt.moduleId)!.title)
+      );
+      item.onclick = () => openModule(attempt.moduleId);
+      card.append(item);
+    }
+    mistakesSlot.replaceChildren(card);
+  }
+
+  // Keyboard: / searches, Enter starts today's loop, R opens review. Typing keeps its keys.
+  const handleShortcut = (event: KeyboardEvent) => {
+    if (!screen.isConnected) {
+      document.removeEventListener('keydown', handleShortcut);
+      return;
+    }
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.matches('input, textarea, select, [contenteditable], button, a, summary')) return;
+    if (document.querySelector('dialog[open]') || screen.classList.contains('is-organizing')) return;
+    if (event.key === '/') {
+      event.preventDefault();
+      search.focus();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      context.navigation.today();
+    } else if (event.key === 'r' || event.key === 'R') {
+      event.preventDefault();
+      context.navigation.review();
+    }
+  };
+  document.addEventListener('keydown', handleShortcut);
+
   async function loadStudyState(): Promise<void> {
     const [attempts, cards] = await Promise.all([context.store.getAttempts(), context.store.getReviewCards()]);
     if (!context.isCurrent()) return;
@@ -388,6 +542,8 @@ export function renderHomeScreen(context: ScreenContext): void {
     });
     hero.replaceWith(next);
     hero = next;
+    planSlot.replaceChildren(renderPlanCard(plan.review.length, plan.fresh.length, plan.estimatedMinutes, context.navigation.review));
+    renderRecentMistakes(attempts, new Map(questions.map((question) => [question.id, question])));
 
     const latest = saved
       .filter((summary) => summary.moduleId !== TODAY_MODULE_ID && modulesById.has(summary.moduleId))
@@ -413,13 +569,18 @@ export function renderHomeScreen(context: ScreenContext): void {
     }
 
     const due = dueTodayByModule(activeCards, now);
+    const lastStudied = lastStudiedByModule(attempts);
     for (const module of visibleModules) {
-      progressByModule.set(module.id, { ratio: moduleMastery(module, cardsByQuestion).ratio, dueToday: due.get(module.id) ?? 0 });
+      progressByModule.set(module.id, {
+        ratio: moduleMastery(module, cardsByQuestion).ratio,
+        dueToday: due.get(module.id) ?? 0,
+        lastStudied: lastStudied.get(module.id)
+      });
     }
     for (const [moduleId, nodes] of progressNodes) for (const node of nodes) if (screen.contains(node)) fillProgress(node, moduleId);
   }
 
-  screen.append(hero, resumeSlot, weeklySlot, shelfHeading, toolbar, list, ...renderHomeTools(context.navigation));
+  screen.append(hero, aside, shelfHeading, toolbar, list, ...renderHomeTools(context.navigation));
   root.append(screen);
   renderList();
   void loadStudyState().catch(() => {

@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { closeStudySettings, openStudySettings } from './fixtures.mjs';
 
 export const reportedPrompt = '第一次世界大戦後、イギリスが1919年インド統治法で部分的な自治しか認めず、インドの民族運動を弾圧するために用いた強圧的な法令（1919年）を何というか。';
 const longJapanese = '長い日本語の文章を最後まで読めることを確認します。'.repeat(24) + '\n末尾の確認';
@@ -42,10 +43,10 @@ export async function startOverflowSession(page, url) {
   await page.goto(`${url}#module/overflow-qa`);
   await page.reload();
   await expect(page.locator('.module-screen')).toBeVisible();
-  await page.locator('.v2-customize').click();
+  await openStudySettings(page);
   await page.getByLabel('シャッフル', { exact: false }).uncheck();
   await page.getByLabel('例文', { exact: false }).check();
-  await page.getByRole('button', { name: '完了', exact: true }).click();
+  await closeStudySettings(page);
   await page.getByLabel('回答形式').selectOption('flashcard');
   await page.getByLabel('出題形式').selectOption('as_stored');
   await page.getByRole('button', { name: '学習を始める', exact: true }).click();

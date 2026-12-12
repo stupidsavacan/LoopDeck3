@@ -6,6 +6,7 @@ import './questionVisualReferences.css';
 import './flashcard.css';
 import './libraryOrganizer.css';
 import './studyScreens.css';
+import './wideScreens.css';
 import './motion.css';
 import { registerGlobalErrorLogging } from './debug/debugLog';
 import { StudyApplication } from './app/application';
