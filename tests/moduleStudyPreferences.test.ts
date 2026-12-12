@@ -204,14 +204,14 @@ describe('module screen study preferences', () => {
       })
     );
 
-    const count = fieldSelect(root, '\u554f\u984c\u6570');
+    // 問題数 is picked only with the segmented buttons.
+    const countButton = (value: string) => root.querySelector<HTMLButtonElement>(`.v2-length[data-value="${value}"]`)!;
     const range = fieldSelect(root, '\u7bc4\u56f2');
     const category = fieldSelect(root, '\u30ab\u30c6\u30b4\u30ea');
     const answer = fieldSelect(root, '\u56de\u7b54\u5f62\u5f0f');
     const shuffle = settingCheckbox(root, '\u30b7\u30e3\u30c3\u30d5\u30eb');
 
-    count.value = '20';
-    change(count);
+    countButton('20').click();
     range.value = '1-25';
     change(range);
     category.value = JSON.stringify(['category', 'A']);
@@ -238,7 +238,7 @@ describe('module screen study preferences', () => {
         navigation: { home: () => {}, review: () => {}, graphs: () => {} }
       })
     );
-    expect(fieldSelect(root, '\u554f\u984c\u6570').value).toBe('20');
+    expect(root.querySelector<HTMLButtonElement>('.v2-length.active')?.dataset.value).toBe('20');
     expect(fieldSelect(root, '\u7bc4\u56f2').value).toBe('1-25');
     expect(fieldSelect(root, '\u30ab\u30c6\u30b4\u30ea').value).toBe(JSON.stringify(['category', 'A']));
     expect(fieldSelect(root, '\u56de\u7b54\u5f62\u5f0f').value).toBe('input');

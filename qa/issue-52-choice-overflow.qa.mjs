@@ -13,9 +13,10 @@ async function go(page, route) {
 
 async function start(page) {
   await expect(page.locator('.module-screen')).toBeVisible();
-  await page.locator('.v2-customize > summary').click();
+  await page.locator('.v2-customize').click();
   await page.getByLabel('シャッフル', { exact: false }).uncheck();
   await page.getByLabel('正解時', { exact: false }).uncheck();
+  await page.getByRole('button', { name: '完了', exact: true }).click();
   await page.getByRole('button', { name: '学習を始める', exact: true }).click();
   await expect(page.locator('.question-prompt')).toBeVisible();
 }

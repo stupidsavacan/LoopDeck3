@@ -145,8 +145,18 @@ export function renderHomeScreen(context: ScreenContext): void {
   organize.setAttribute('aria-label', '教材とフォルダを整理');
   organize.onclick = () => openHomeOrganizer({ context, screen, heading: shelfHeading, list });
   const shelfActions = el('div', 'home-section-actions');
+  shelfActions.id = 'home-shelf-actions';
   shelfActions.append(viewToggle, organize);
-  shelfHeading.append(el('h2', 'home-section-heading', '自分で選ぶ'), shelfActions);
+  // On phones the view switch and 整理 fold behind one button; wider screens keep them in the row.
+  const shelfMenu = button('表示・整理', 'home-shelf-menu');
+  shelfMenu.setAttribute('aria-expanded', 'false');
+  shelfMenu.setAttribute('aria-controls', shelfActions.id);
+  shelfMenu.onclick = () => {
+    const open = shelfMenu.getAttribute('aria-expanded') !== 'true';
+    shelfMenu.setAttribute('aria-expanded', String(open));
+    shelfHeading.classList.toggle('menu-open', open);
+  };
+  shelfHeading.append(el('h2', 'home-section-heading', '自分で選ぶ'), shelfMenu, shelfActions);
   const progressByModule = new Map<string, ModuleProgress>();
   const examLabels = new Map<string, string>();
   const progressNodes = new Map<string, HTMLElement[]>();
@@ -156,8 +166,7 @@ export function renderHomeScreen(context: ScreenContext): void {
   search.placeholder = '教材を検索';
   search.autocomplete = 'off';
   search.setAttribute('aria-label', '教材を検索');
-  const showAll = button('すべて表示', 'filter');
-  toolbar.append(search, showAll);
+  toolbar.append(search);
 
   const list = el('section', 'folder-list');
   list.setAttribute('aria-label', '教材一覧');
@@ -310,12 +319,6 @@ export function renderHomeScreen(context: ScreenContext): void {
     query = search.value;
     renderList();
   });
-  showAll.onclick = () => {
-    search.value = '';
-    query = '';
-    for (const folder of homeFolders) setFolderOpen(folder, true);
-    renderList();
-  };
 
   function renderResumeBanner(summary: StoredSessionSummary, now: Date): void {
     const module = modulesById.get(summary.moduleId);

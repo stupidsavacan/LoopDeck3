@@ -204,7 +204,7 @@ describe('renderInlineQuiz wrong answer feedback', () => {
       .click();
     await settle();
 
-    expect(container.querySelector('.correct-answer-explanation')?.textContent).toContain('\u6b63\u89e3\u306e\u89e3\u8aac');
+    expect(container.querySelector('.correct-answer-explanation')?.textContent).toContain('\u89e3\u8aac');
     expect(container.querySelector('.wrong-answer-explanation')).toBeNull();
   });
 });

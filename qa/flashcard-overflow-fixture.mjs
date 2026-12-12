@@ -42,11 +42,12 @@ export async function startOverflowSession(page, url) {
   await page.goto(`${url}#module/overflow-qa`);
   await page.reload();
   await expect(page.locator('.module-screen')).toBeVisible();
-  await page.locator('.v2-customize > summary').click();
+  await page.locator('.v2-customize').click();
   await page.getByLabel('シャッフル', { exact: false }).uncheck();
+  await page.getByLabel('例文', { exact: false }).check();
+  await page.getByRole('button', { name: '完了', exact: true }).click();
   await page.getByLabel('回答形式').selectOption('flashcard');
   await page.getByLabel('出題形式').selectOption('as_stored');
-  await page.getByLabel('例文', { exact: false }).check();
   await page.getByRole('button', { name: '学習を始める', exact: true }).click();
   await settleCard(page);
 }

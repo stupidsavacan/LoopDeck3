@@ -144,9 +144,10 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
   stats.append(el('span', '', `${questions.length}問`), ...tagNames.map((tag) => el('span', 'tag', tag)));
   info.append(stats);
 
-  const settingsCard = el('section', 'card setup-card');
-  settingsCard.append(el('h2', '', 'テスト前設定'));
-  const settingsGrid = el('div', 'settings-grid');
+  // 学習条件: the pickers stay in view as one grouped list; the switches fold under 進め方と表示.
+  const settingsCard = el('section', 'v2-conditions');
+  settingsCard.setAttribute('aria-label', '学習条件');
+  const settingsGrid = el('div', 'v2-condition-list');
 
   const countField = makeSelect('問題数');
   for (const [value, label] of [
@@ -233,33 +234,58 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
 
   categoryField.wrap.hidden = categories.length === 0;
   questionModeField.wrap.hidden = questionModes.length <= 1;
-  settingsGrid.append(countField.wrap, rangeField.wrap, categoryField.wrap, answerField.wrap, questionModeField.wrap);
-  settingsCard.append(settingsGrid);
+  // 問題数 is chosen only with the segmented buttons above, so its select stays out of the list.
+  settingsGrid.append(rangeField.wrap, categoryField.wrap, answerField.wrap, questionModeField.wrap);
+  settingsCard.append(el('p', 'v2-group-title', '出題'), settingsGrid);
 
-  const settingRow = el('div', 'setting-row');
-  const toggles: Array<[ToggleSettingKey, string]> = [
-    ['shuffle', 'シャッフル'],
-    ['autoNext', '正解時に自動で次へ'],
-    ['autoRevealAfterIdle', '10秒無操作で答えを表示'],
-    ['showExample', '例文表示'],
-    ['showNumber', '番号表示'],
-    ['showCategory', 'カテゴリ表示'],
-    ['askConfidence', '回答前に自信を選ぶ']
+  const toggleGroups: Array<[string, Array<[ToggleSettingKey, string]>]> = [
+    [
+      '進め方',
+      [
+        ['shuffle', 'シャッフル'],
+        ['autoNext', '正解時に自動で次へ'],
+        ['autoRevealAfterIdle', '10秒無操作で答えを表示'],
+        ['askConfidence', '回答前に自信を選ぶ']
+      ]
+    ],
+    [
+      '表示',
+      [
+        ['showExample', '例文表示'],
+        ['showNumber', '番号表示'],
+        ['showCategory', 'カテゴリ表示']
+      ]
+    ]
   ];
+  const toggleBody = el('div', 'v2-toggle-groups');
+  const toggleState = el('span', 'v2-customize-state');
+  const toggleInputs: Array<[HTMLInputElement, string]> = [];
+  const updateToggleState = () => {
+    const on = toggleInputs.filter(([input]) => input.checked && !input.disabled).map(([, label]) => label);
+    toggleState.textContent = on.length ? on.join('・') : 'すべてオフ';
+  };
   const autoToggles: HTMLInputElement[] = [];
-  for (const [key, label] of toggles) {
-    const wrap = el('label', 'check-label');
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.setAttribute('role', 'switch');
-    input.checked = Boolean(settings[key]);
-    if (key === 'autoNext' || key === 'autoRevealAfterIdle' || key === 'askConfidence') autoToggles.push(input);
-    input.onchange = () => {
-      settings[key] = input.checked;
-      persistStudyPreferences();
-    };
-    wrap.append(input, document.createTextNode(` ${label}`));
-    settingRow.append(wrap);
+  for (const [title, toggles] of toggleGroups) {
+    const group = el('div', 'v2-toggle-group');
+    const settingRow = el('div', 'setting-row');
+    for (const [key, label] of toggles) {
+      const wrap = el('label', 'check-label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.setAttribute('role', 'switch');
+      input.checked = Boolean(settings[key]);
+      if (key === 'autoNext' || key === 'autoRevealAfterIdle' || key === 'askConfidence') autoToggles.push(input);
+      input.onchange = () => {
+        settings[key] = input.checked;
+        persistStudyPreferences();
+        updateToggleState();
+      };
+      toggleInputs.push([input, label]);
+      wrap.append(input, document.createTextNode(` ${label}`));
+      settingRow.append(wrap);
+    }
+    group.append(el('p', 'v2-group-title', title), settingRow);
+    toggleBody.append(group);
   }
   const flashcardNotice = el(
     'p',
@@ -270,10 +296,10 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
     const flashcard = settings.answerFormat === 'flashcard';
     for (const input of autoToggles) input.disabled = flashcard;
     flashcardNotice.hidden = !flashcard;
+    updateToggleState();
   }
   updateFlashcardToggles();
-  settingsCard.append(flashcardNotice);
-  settingsCard.append(settingRow);
+  toggleBody.prepend(flashcardNotice);
 
   const actions = el('div', 'module-secondary-actions');
   const start = button('', 'v2-start');
@@ -412,8 +438,10 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
 
   const quick = el('section', 'v2-quick-start');
   const quickLabel = el('div', 'v2-quick-label');
-  quickLabel.append(el('strong', '', resume ? '続きから' : 'すぐ始める'));
+  quickLabel.append(el('strong', '', resume ? '続きから' : '問題数'));
   const lengths = el('div', 'v2-lengths');
+  lengths.setAttribute('role', 'group');
+  lengths.setAttribute('aria-label', '問題数');
   const quickValues: Array<[string, string]> = [
     ['10', '10問'],
     ['20', '20問'],
@@ -441,19 +469,72 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
     start.classList.add('is-secondary');
     start.replaceChildren();
     appendIconLabel(start, 'arrowRight', '最初から始める', 'end');
-    quick.append(quickLabel, resume, lengths, start);
+    quick.append(quickLabel, resume, el('p', 'v2-lengths-label', '問題数'), lengths);
   } else {
-    quick.append(quickLabel, lengths, start);
+    quick.append(quickLabel, lengths);
   }
   if (actions.childElementCount) quick.append(actions);
 
-  const customize = el('details', 'v2-customize');
-  const customizeSummary = el('summary');
+  // 進め方と表示 rises as a bottom sheet, so opening it never makes the page longer.
+  const customize = button('', 'v2-customize');
+  customize.setAttribute('aria-haspopup', 'dialog');
   const customizeTitle = el('span', 'v2-customize-title');
-  customizeTitle.append(createUiIcon('sliders', 'v2-customize-icon'), document.createTextNode('学習条件をカスタマイズ'));
-  customizeSummary.append(customizeTitle);
-  customize.append(customizeSummary, settingsCard);
+  customizeTitle.append(createUiIcon('sliders', 'v2-customize-icon'), document.createTextNode('進め方と表示'));
+  customize.append(customizeTitle, toggleState);
+  const sheet = el('dialog', 'bottom-sheet v2-settings-sheet');
+  sheet.setAttribute('aria-label', '進め方と表示');
+  const sheetHead = el('div', 'v2-settings-sheet-head');
+  const sheetDone = button('完了', 'v2-settings-sheet-done');
+  sheetHead.append(el('h2', '', '進め方と表示'), sheetDone);
+  const sheetStart = button('この条件で始める', 'btn primary v2-settings-sheet-start');
+  const sheetBody = el('div', 'bottom-sheet-body');
+  sheetBody.append(sheetHead, toggleBody, sheetStart);
+  sheet.append(el('div', 'bottom-sheet-grab'), sheetBody);
+  const closeSheet = () => {
+    window.removeEventListener('hashchange', closeSheet);
+    if (sheet.open) {
+      if (typeof sheet.close === 'function') sheet.close();
+      else sheet.removeAttribute('open');
+    }
+  };
+  customize.onclick = () => {
+    if (sheet.open) return;
+    if (typeof sheet.showModal === 'function') sheet.showModal();
+    else sheet.setAttribute('open', '');
+    window.addEventListener('hashchange', closeSheet);
+  };
+  sheetDone.onclick = closeSheet;
+  // A click on the dialog itself landed on the backdrop, outside the sheet.
+  sheet.addEventListener('click', (event) => {
+    if (event.target === sheet) closeSheet();
+  });
+  sheet.addEventListener('close', () => {
+    window.removeEventListener('hashchange', closeSheet);
+    if (customize.isConnected) customize.focus();
+  });
+  sheetStart.onclick = () => {
+    closeSheet();
+    start.click();
+  };
+  settingsCard.append(customize, sheet);
 
-  screen.append(header, info, quick, customize, quizMount);
+  // The start button stays at the bottom edge with what it will start, however far the conditions scroll.
+  const dock = el('div', 'v2-start-dock');
+  const dockSummary = el('p', 'v2-start-summary');
+  dockSummary.setAttribute('aria-live', 'polite');
+  const optionText = (select: HTMLSelectElement) => select.selectedOptions[0]?.textContent?.replace(/\s*[（(].*$/, '') ?? '';
+  const updateDockSummary = () => {
+    const count = selectSessionQuestions(questions, settings, { wrongQuestionIds: wrongIds, bookmarkedQuestionIds: bookmarkIds }).length;
+    const parts = [`${count}問`, optionText(rangeField.select)];
+    if (!categoryField.wrap.hidden && categoryField.select.value !== 'all') parts.push(optionText(categoryField.select));
+    parts.push(optionText(answerField.select));
+    dockSummary.textContent = parts.join(' ・ ');
+  };
+  settingsCard.addEventListener('change', updateDockSummary);
+  countField.select.addEventListener('change', updateDockSummary);
+  updateDockSummary();
+  dock.append(dockSummary, start);
+
+  screen.append(header, info, quick, settingsCard, dock, quizMount);
   root.append(screen);
 }
