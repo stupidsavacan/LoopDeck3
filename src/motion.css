@@ -1,0 +1,168 @@
+/* ==== Motion (phones) ====
+   Short, ease-out movement where something appears or changes state. Nothing here moves or resizes a
+   resting layout: every rule only animates toward the styles the other sheets already set. Phones
+   (760px and below) get all of it; only the switch thumb applies at every width. Under reduced motion
+   everything below stops. */
+:root {
+  --motion-ease-out: var(--ease-out, cubic-bezier(0.22, 0.72, 0.18, 1));
+  --motion-sheet-in: 280ms;
+  --motion-sheet-out: 200ms;
+  --motion-reveal: 220ms;
+  --motion-quick: 160ms;
+}
+
+/* Switches: the thumb glides and the track colour follows it. */
+@media (prefers-reduced-motion: no-preference) {
+  .setting-row .check-label input[role='switch'] {
+    transition: background-color var(--motion-reveal) var(--motion-ease-out);
+  }
+
+  .setting-row .check-label input[role='switch']::after {
+    transition: transform var(--motion-reveal) var(--motion-ease-out);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setting-row .check-label input[role='switch'],
+  .setting-row .check-label input[role='switch']::after {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  /* Bottom sheets (進め方と表示 and the organizer sheets) rise from the bottom edge over a fading backdrop.
+     Opening is a keyframe animation, so any WebView with <dialog> gets it. Closing slides back down
+     where the browser can keep a closed dialog on screen for a moment (overlay / allow-discrete);
+     elsewhere it simply disappears as before. A closing sheet never takes taps meant for the page. */
+  .bottom-sheet[open] {
+    animation: sheet-rise var(--motion-sheet-in) var(--motion-ease-out);
+  }
+
+  .bottom-sheet[open]::backdrop {
+    animation: backdrop-in var(--motion-sheet-in) var(--motion-ease-out);
+  }
+
+  .bottom-sheet {
+    transform: translateY(100%);
+    transition:
+      transform var(--motion-sheet-out) var(--motion-ease-out),
+      overlay var(--motion-sheet-out) allow-discrete,
+      display var(--motion-sheet-out) allow-discrete;
+  }
+
+  .bottom-sheet[open] {
+    transform: none;
+  }
+
+  .bottom-sheet::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--motion-sheet-out) var(--motion-ease-out),
+      overlay var(--motion-sheet-out) allow-discrete,
+      display var(--motion-sheet-out) allow-discrete;
+  }
+
+  .bottom-sheet[open]::backdrop {
+    opacity: 1;
+  }
+
+  .bottom-sheet:not([open]),
+  .bottom-sheet:not([open])::backdrop {
+    pointer-events: none;
+  }
+
+  /* Home: the view switch and 整理 drop in under 表示・整理. */
+  .home-section-row.menu-open > .home-section-actions {
+    animation: drop-in var(--motion-reveal) var(--motion-ease-out);
+  }
+
+  /* After answering: the verdict pill settles in with the result card, the explanations follow a beat later,
+     and the ✓ / × marks fade in as the choices change colour. */
+  .result-area > .result .result-verdict {
+    animation: pill-in var(--motion-reveal) var(--motion-ease-out);
+  }
+
+  .result-area > .result-section {
+    animation: rise-in-soft var(--motion-reveal) var(--motion-ease-out) 60ms both;
+  }
+
+  .choice-btn .choice-mark {
+    animation: fade-in var(--motion-reveal) var(--motion-ease-out);
+  }
+
+  .rating-choice {
+    transition:
+      background-color var(--motion-quick) var(--motion-ease-out),
+      border-color var(--motion-quick) var(--motion-ease-out),
+      color var(--motion-quick) var(--motion-ease-out);
+  }
+
+  /* 続きを読む: the rest of the note is uncovered downward instead of appearing at once. */
+  .result-section-picked:has(> .result-section-toggle[aria-expanded='true']) > .result-section-body {
+    animation: unfold var(--motion-reveal) var(--motion-ease-out);
+  }
+
+  /* Folded sections (補足, 詳しい記録, the settings and help folds) fade their content in as they open. */
+  details[open] > :not(summary) {
+    animation: drop-in var(--motion-reveal) var(--motion-ease-out);
+  }
+
+  /* Bottom navigation: a tapped tab's icon gives a little under the finger. */
+  .bottom-nav-icon {
+    transition:
+      transform var(--motion-quick) var(--motion-ease-out),
+      background-color var(--motion-quick) var(--motion-ease-out);
+  }
+
+  .bottom-nav-item:active .bottom-nav-icon {
+    transform: scale(0.92);
+  }
+}
+
+@keyframes sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes rise-in-soft {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes pill-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes unfold {
+  from {
+    clip-path: inset(0 0 calc(100% - 6.6em) 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}

@@ -25,7 +25,8 @@ export function openBottomSheet(label: string, onClose?: () => void): BottomShee
     window.removeEventListener('hashchange', close);
     window.removeEventListener('popstate', close);
     if (typeof dialog.close === 'function' && dialog.open) dialog.close();
-    dialog.remove();
+    else dialog.removeAttribute('open');
+    removeAfterExit(dialog);
     if (opener?.isConnected) opener.focus();
     onClose?.();
   }
@@ -51,6 +52,30 @@ export function openBottomSheet(label: string, onClose?: () => void): BottomShee
   if (typeof dialog.showModal === 'function') dialog.showModal();
   else dialog.setAttribute('open', '');
   return { dialog, body, close };
+}
+
+/** The longest closing slide motion.css gives a sheet, plus slack; removal never waits longer. */
+const EXIT_LIMIT_MS = 400;
+
+/**
+ * Takes a closed sheet out of the page once its closing slide (if any) has played. The dialog is already
+ * closed, so it no longer traps focus or takes taps; only the element waits. Without the Web Animations API,
+ * or with no motion, it goes at once.
+ */
+function removeAfterExit(dialog: HTMLDialogElement): void {
+  const running = typeof dialog.getAnimations === 'function' ? dialog.getAnimations({ subtree: true }) : [];
+  if (!running.length) {
+    dialog.remove();
+    return;
+  }
+  let removed = false;
+  const remove = () => {
+    if (removed) return;
+    removed = true;
+    dialog.remove();
+  };
+  window.setTimeout(remove, EXIT_LIMIT_MS);
+  void Promise.allSettled(running.map((animation) => animation.finished)).then(remove);
 }
 
 /** Moves focus to the sheet's first text field, or else its first button. */
