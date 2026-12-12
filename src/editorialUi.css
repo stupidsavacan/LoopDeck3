@@ -689,7 +689,7 @@ body {
 }
 
 .question-prompt {
-  max-width: 780px;
+  max-width: none;
   margin: 0 0 26px;
   color: var(--editorial-ink);
   font-size: clamp(1.7rem, 6vw, 3.15rem);
@@ -700,7 +700,7 @@ body {
 }
 
 .answer-area {
-  max-width: 780px;
+  max-width: none;
   gap: 12px;
 }
 
@@ -744,7 +744,7 @@ body {
 
 .result-area {
   overflow-wrap: anywhere;
-  max-width: 780px;
+  max-width: none;
   margin-top: 16px;
 }
 
@@ -761,7 +761,7 @@ body {
 }
 
 .quiz-next-controls {
-  max-width: 780px;
+  max-width: none;
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
@@ -4336,10 +4336,6 @@ summary:focus-visible {
     right: 16px;
   }
 
-  .home-screen .toolbar {
-    max-width: 620px;
-  }
-
   .home-screen .search-grid > .empty-state,
   .home-screen .folder-list > .empty-state {
     grid-column: 1 / -1;
@@ -4401,5 +4397,96 @@ summary:focus-visible {
 
   .screen {
     width: min(1200px, 100%);
+  }
+}
+
+/* ==== Alignment pass (iPad, desktop) ====
+   Every row on a screen shares one right edge, and collapsed folders take no empty space. */
+.home-screen .folder-content:not(.open) {
+  display: none !important;
+}
+
+.home-screen .folder-head .folder-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-screen .folder-head .folder-count::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--motion-fast, 0.15s) ease;
+}
+
+.home-screen .folder-head[aria-expanded='false'] .folder-count::after {
+  transform: rotate(-45deg);
+}
+
+/* PDF print card: the hint needs the same breathing room above the button as the other cards. */
+.worksheet-card > .hint + .btn {
+  margin-top: 12px;
+}
+
+@media (min-width: 700px) {
+  /* Cards fill the row instead of leaving a gap at the right edge. */
+  .home-screen .folder-content.open:not(.shelf),
+  .home-screen .search-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+    gap: 12px;
+  }
+
+  /* The 4px inset keeps focus rings and shadows visible; pull it back so card edges meet the page edge. */
+  .home-screen .folder-content.open:not(.shelf) {
+    width: auto;
+    max-width: none;
+    margin-inline: -4px !important;
+  }
+
+  .home-screen .folder-content.open:not(.shelf) .module-card,
+  .home-screen .search-grid .module-card {
+    width: auto;
+    min-width: 0;
+  }
+
+  /* Study switches: equal columns that fill the row, so they end on the same edge as the selects above. */
+  .v2-customize .setting-row {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+    gap: 10px 12px;
+  }
+
+  .v2-customize .setting-row .check-label {
+    min-width: 0;
+  }
+
+  /* Module with a saved session: resume and "start over" share the right column, so their edges line up. */
+  .v2-quick-start:has(> .v2-resume) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'label resume'
+      'lengths start';
+    row-gap: 12px;
+  }
+
+  .v2-quick-start:has(> .v2-resume) > .v2-quick-label {
+    grid-area: label;
+  }
+
+  .v2-quick-start:has(> .v2-resume) > .v2-resume {
+    grid-area: resume;
+  }
+
+  .v2-quick-start:has(> .v2-resume) > .v2-lengths {
+    grid-area: lengths;
+    justify-self: start;
+  }
+
+  .v2-quick-start:has(> .v2-resume) > .v2-start {
+    grid-area: start;
   }
 }
