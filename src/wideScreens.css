@@ -1,0 +1,1119 @@
+/* ==== Wide layouts: PC and iPad landscape (1024px and up) ====
+   Phones keep the one-column layout. From 1024px the app gets its own screens: a labelled sidebar,
+   the library as a table with a side column, the module's conditions beside its start panel, and the
+   explanation beside the question. Mouse screens (PC) are the default here; touch screens without hover
+   (iPad landscape) override with an icon rail, a list pane and larger targets further down. */
+
+/* Pieces that exist only for the wide layouts. */
+.bottom-nav-brand,
+.module-deck-list,
+.module-cover-stats,
+.v2-settings-inline,
+.home-plan-card,
+.home-mistakes-card,
+.home-shortcuts {
+  display: none;
+}
+
+.home-aside,
+.module-start-panel,
+.module-conditions-column,
+.quiz-side {
+  display: contents;
+}
+
+/* The library table also works on phones, as a compact list. */
+.module-table {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--radius-lg);
+  background: var(--editorial-surface, #fff);
+}
+
+.module-row-head {
+  display: none;
+}
+
+.module-row {
+  width: 100%;
+  min-height: 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 14px;
+  border: 0;
+  border-top: 1px solid var(--editorial-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--editorial-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.module-table > .module-row:first-child,
+.module-row-head + .module-row {
+  border-top: 0;
+}
+
+.module-row-name {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.module-row-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--deck-accent);
+  color: #fff;
+}
+
+.module-row-svg {
+  width: 18px;
+  height: 18px;
+}
+
+.module-row-title {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.module-row-title strong {
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: var(--weight-heavy);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.module-row-title small {
+  overflow: hidden;
+  color: var(--editorial-subtle);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.module-row-count {
+  color: var(--editorial-ink-2);
+  font-size: 0.82rem;
+  font-weight: var(--weight-heavy);
+  white-space: nowrap;
+}
+
+.module-row-mastery,
+.module-row-last {
+  display: none;
+}
+
+.module-row-due {
+  grid-column: 1 / -1;
+  display: none;
+  font-size: 0.78rem;
+  font-weight: var(--weight-heavy);
+}
+
+.module-row-due.has-due {
+  display: block;
+  color: var(--editorial-danger, #b42d3d);
+}
+
+@media (hover: hover) {
+  .module-row:hover {
+    background: var(--editorial-fill, #f4f5f8);
+  }
+}
+
+@media (min-width: 1024px) {
+  /* ---- Shell: sidebar on the left, the page scrolls on its own ---- */
+  #app:has(> .bottom-nav) {
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 0;
+    overflow: hidden;
+    background: var(--editorial-paper);
+  }
+
+  #app:has(> .bottom-nav) > main.screen {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 24px 32px 40px;
+    overflow-x: clip;
+    overflow-y: auto;
+  }
+
+  #app > .bottom-nav {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: stretch;
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 22px 14px;
+    overflow-y: auto;
+    border: 0;
+    border-right: 1px solid var(--editorial-line);
+    border-radius: 0;
+    background: #fff;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  #app > .bottom-nav.module-nav {
+    display: flex;
+  }
+
+  .bottom-nav-brand {
+    display: block;
+    margin: 0 10px 18px;
+    color: var(--editorial-ink);
+    font-size: 1.12rem;
+    font-weight: var(--weight-black);
+    letter-spacing: -0.02em;
+  }
+
+  .bottom-nav-brand b {
+    color: var(--editorial-blue, #315cff);
+  }
+
+  .bottom-nav-item {
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    color: var(--editorial-ink-2);
+  }
+
+  .bottom-nav-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 0;
+  }
+
+  .bottom-nav-item.active .bottom-nav-icon {
+    background: transparent;
+    color: inherit;
+  }
+
+  .bottom-nav-label {
+    font-size: 0.9rem;
+    font-weight: var(--weight-heavy);
+  }
+
+  .bottom-nav-item.active {
+    background: var(--editorial-ink);
+    color: #fff;
+  }
+
+  /* On a module, ホーム is where it lives, not the page itself. */
+  .bottom-nav-item.is-parent {
+    background: var(--editorial-fill, #eef0f4);
+    color: var(--editorial-ink);
+  }
+
+  /* A study session takes the whole window. */
+  #app:has(.quiz-mount > .quiz-card:not(.done)),
+  #app:has(.quiz-mount > .flashcard-session) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #app:has(.quiz-mount > .quiz-card:not(.done)) > .bottom-nav,
+  #app:has(.quiz-mount > .flashcard-session) > .bottom-nav {
+    display: none;
+  }
+
+  #app:has(.quiz-mount > .quiz-card:not(.done)) > main.screen,
+  #app:has(.quiz-mount > .flashcard-session) > main.screen {
+    grid-column: 1;
+  }
+
+  /* The module's folder, under the navigation. */
+  .bottom-nav > .module-deck-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    margin-top: 20px;
+  }
+
+  .module-deck-today {
+    display: none;
+  }
+
+  .module-deck-folder {
+    margin: 0 10px 6px;
+    overflow: hidden;
+    color: var(--editorial-subtle);
+    font-size: 0.72rem;
+    font-weight: var(--weight-black);
+    letter-spacing: 0.06em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .module-deck-items {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .module-deck-item {
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--editorial-ink);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .module-deck-item.is-current {
+    background: var(--editorial-blue-soft, #eef2ff);
+    color: var(--editorial-blue-ink, #1f3fd1);
+  }
+
+  .module-deck-mark {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    border-radius: 3px;
+    background: var(--deck-accent);
+  }
+
+  .module-deck-svg {
+    display: none;
+  }
+
+  .module-deck-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .module-deck-text strong {
+    overflow: hidden;
+    font-size: 0.84rem;
+    font-weight: var(--weight-heavy);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .module-deck-meta {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    .bottom-nav-item:not(.active):hover,
+    .module-deck-item:not(.is-current):hover {
+      background: var(--editorial-fill, #f4f5f8);
+    }
+  }
+
+  /* ---- Home: the library in the middle, today and recent mistakes on the right ---- */
+  .home-screen {
+    max-width: 1440px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    /* max-content: the page is taller than the window, and auto rows would then shrink the hero. */
+    grid-template-rows: repeat(5, max-content) 1fr;
+    align-content: start;
+    column-gap: 28px;
+  }
+
+  .home-screen > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .home-screen > .home-aside {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .home-screen .hero {
+    margin-bottom: 20px;
+  }
+
+  /* The hero shares the row with the side column, so its headline steps down a size. */
+  .home-screen .today-heading {
+    font-size: clamp(2rem, 2.8vw, 2.9rem);
+  }
+
+  .home-aside .resume-slot {
+    margin: 0;
+  }
+
+  .home-aside .resume-banner {
+    width: 100%;
+    margin: 0;
+  }
+
+  .home-plan-card,
+  .home-mistakes-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 1px solid var(--editorial-line);
+    border-radius: var(--radius-lg);
+    background: #fff;
+  }
+
+  .home-aside-card h2 {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: var(--weight-black);
+  }
+
+  .home-plan-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .home-plan-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    background: var(--editorial-fill, #f4f5f8);
+  }
+
+  .home-plan-stat span {
+    color: var(--editorial-subtle);
+    font-size: 0.7rem;
+    font-weight: var(--weight-heavy);
+  }
+
+  .home-plan-stat.is-due {
+    background: #fff0f1;
+  }
+
+  .home-plan-stat.is-due span {
+    color: #b42d3d;
+  }
+
+  .home-plan-stat.is-fresh {
+    background: #eef2ff;
+  }
+
+  .home-plan-stat.is-fresh span {
+    color: #1f3fd1;
+  }
+
+  .home-plan-stat strong {
+    font-size: 1.4rem;
+    line-height: 1.1;
+    font-weight: var(--weight-black);
+  }
+
+  .home-plan-stat small {
+    font-size: 0.75rem;
+  }
+
+  .home-aside-action {
+    min-height: 42px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--editorial-fill, #f4f5f8);
+    color: var(--editorial-ink);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: var(--weight-heavy);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .home-mistake {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--editorial-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .home-mistake strong {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.82rem;
+    font-weight: var(--weight-heavy);
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .home-mistake span {
+    color: var(--editorial-subtle);
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+
+  @media (hover: hover) {
+    .home-mistake:hover,
+    .home-aside-action:hover {
+      background: var(--editorial-fill-2, #eceff4);
+    }
+  }
+
+  .home-shortcuts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 12px 14px;
+    border: 1px dashed var(--editorial-line);
+    border-radius: var(--radius-md);
+    color: var(--editorial-subtle);
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+
+  .home-shortcuts kbd {
+    min-width: 22px;
+    padding: 1px 6px;
+    border: 1px solid var(--editorial-line);
+    border-radius: 6px;
+    color: var(--editorial-ink);
+    font: inherit;
+    font-weight: var(--weight-heavy);
+    text-align: center;
+  }
+
+  /* The library as a table: compare decks across the row. */
+  .home-screen .folder-content.open.module-table,
+  .home-screen .module-table.search-grid {
+    display: flex !important;
+    width: auto;
+    margin: 0 !important;
+  }
+
+  .module-row-head,
+  .module-row {
+    grid-template-columns: minmax(0, 2.4fr) 72px minmax(120px, 1.3fr) 104px 96px;
+  }
+
+  .module-row-head {
+    display: grid;
+    gap: 12px;
+    padding: 0 14px;
+    min-height: 38px;
+    align-items: center;
+    border-bottom: 1px solid var(--editorial-line);
+    background: #fafbfc;
+    color: var(--editorial-subtle);
+    font-size: 0.72rem;
+    font-weight: var(--weight-heavy);
+  }
+
+  .module-row-head > :nth-child(2) {
+    text-align: right;
+  }
+
+  .module-row {
+    min-height: 54px;
+    gap: 12px;
+    padding: 6px 14px;
+    border-top: 1px solid #eef0f4;
+  }
+
+  .module-row-count {
+    text-align: right;
+    font-weight: var(--weight-heavy);
+    color: var(--editorial-ink);
+  }
+
+  .module-row-mastery {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .module-row-bar {
+    flex: 1;
+    height: 5px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--deck-accent) var(--mastery, 0%), #eef0f4 var(--mastery, 0%));
+  }
+
+  .module-row-percent {
+    width: 36px;
+    font-size: 0.8rem;
+    font-weight: var(--weight-heavy);
+    text-align: right;
+  }
+
+  .module-row-last {
+    display: block;
+    color: var(--editorial-subtle);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .module-row-due {
+    grid-column: auto;
+    display: block;
+    color: var(--editorial-subtle);
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  /* ---- Module: conditions on the left, one start panel on the right ---- */
+  .module-screen {
+    max-width: 1240px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-content: start;
+    gap: 18px 24px;
+    padding-bottom: 40px !important;
+  }
+
+  .module-screen > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .module-screen > .module-topbar {
+    margin: 0;
+  }
+
+  .module-screen > .module-cover {
+    margin: 0;
+  }
+
+  .module-cover-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 136px));
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .module-cover-stats:empty {
+    display: none;
+  }
+
+  .module-cover-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .module-cover-stat span {
+    font-size: 0.7rem;
+    font-weight: var(--weight-heavy);
+    opacity: 0.85;
+  }
+
+  .module-cover-stat strong {
+    overflow: hidden;
+    font-size: 1.15rem;
+    line-height: 1.3;
+    font-weight: var(--weight-black);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .module-screen > .module-conditions-column {
+    grid-column: 1;
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+  }
+
+  .module-conditions-column > .v2-conditions {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  /* The pickers sit two to a row. */
+  .module-conditions-column .v2-condition-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .module-conditions-column .v2-customize,
+  .module-conditions-column .v2-settings-sheet {
+    display: none !important;
+  }
+
+  .module-conditions-column > .v2-settings-inline {
+    grid-column: 1 / -1;
+    display: block;
+  }
+
+  .v2-settings-inline .v2-toggle-groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .v2-settings-inline .flashcard-toggle-notice {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .v2-settings-inline .v2-toggle-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 4px 0 6px;
+    border: 1px solid var(--editorial-line);
+    border-radius: var(--radius-lg);
+    background: #fff;
+  }
+
+  .v2-settings-inline .v2-group-title {
+    margin: 10px 18px 4px;
+  }
+
+  .v2-settings-inline .setting-row {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .v2-settings-inline .check-label {
+    min-height: 46px;
+    padding: 0 18px;
+    border-top: 1px solid #eef0f4;
+  }
+
+  /* One panel: resume, question count, summary and the start button. */
+  .module-screen > .module-start-panel {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--editorial-line);
+    border-radius: var(--radius-xl);
+    background: #fff;
+    box-shadow: 0 18px 40px rgba(18, 28, 56, 0.06);
+  }
+
+  .module-start-panel > .v2-quick-start {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .module-start-panel > .v2-start-dock {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 0 20px 20px;
+    border: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .module-start-panel .v2-start-summary {
+    white-space: normal;
+    font-size: 0.85rem;
+  }
+
+  .module-start-panel .v2-start-dock > .v2-start {
+    min-width: 0;
+    width: 100%;
+    min-height: 56px;
+  }
+
+  .module-screen > .quiz-mount {
+    grid-row: 4;
+  }
+
+  /* A running session spans the window; its cover is hidden by the base rules. */
+  .module-screen:has(.quiz-mount > .quiz-card:not(.done)),
+  .module-screen:has(.quiz-mount > .flashcard-session) {
+    max-width: 1360px;
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* ---- Question and explanation side by side ---- */
+  .quiz-card:not(.done) {
+    width: min(1280px, 100%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 460px);
+    grid-auto-rows: min-content;
+    align-content: start;
+    column-gap: 40px;
+  }
+
+  .quiz-card:not(.done) > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .quiz-card:not(.done) > .quiz-head {
+    grid-column: 1 / -1;
+  }
+
+  /* Half the width, so the phone-sized headline would wrap every few characters. */
+  .quiz-card:not(.done) .question-prompt {
+    font-size: clamp(1.6rem, 2.3vw, 2.4rem);
+  }
+
+  .quiz-card:not(.done) > .quiz-side {
+    grid-column: 2;
+    grid-row: 2 / span 20;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .quiz-side > .result-area {
+    order: 1;
+    margin: 0;
+  }
+
+  .quiz-side > .quiz-controls {
+    order: 2;
+    margin: 0;
+  }
+
+  /* Before answering, the right column says what will appear there. */
+  .quiz-side > .result-area:empty {
+    display: grid;
+    place-items: center;
+    min-height: 220px;
+    border: 1px dashed var(--editorial-line);
+    border-radius: var(--radius-xl);
+    color: var(--editorial-subtle);
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .quiz-side > .result-area:empty::before {
+    content: '回答すると、ここに正解と解説が出ます';
+  }
+}
+
+/* ---- Every wide screen except touch tablets: the start panel is a narrow column ---- */
+@media (min-width: 1024px) and (not ((hover: none) and (pointer: coarse))) {
+  .module-screen > .module-start-panel > .v2-quick-start {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 20px 20px 4px;
+  }
+
+  .module-screen > .module-start-panel > .v2-quick-start > * {
+    grid-column: 1;
+    width: 100%;
+  }
+
+  .module-start-panel .v2-resume {
+    min-height: 52px;
+  }
+
+  .module-start-panel .v2-lengths {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---- PC only: mouse and keyboard ---- */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  /* The number keys already pick a choice; show them on the buttons. */
+  .quiz-card .choice-list {
+    counter-reset: choice-key;
+  }
+
+  .quiz-card .choice-list > .choice-btn::before {
+    counter-increment: choice-key;
+    content: counter(choice-key);
+    min-width: 26px;
+    height: 26px;
+    margin-right: 12px;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    border: 1px solid var(--editorial-line);
+    border-radius: 8px;
+    color: var(--editorial-subtle);
+    font-size: 0.8rem;
+    font-weight: var(--weight-black);
+  }
+
+  /* With the key number in front, keep the text beside it and push the mark to the end. */
+  .quiz-card .choice-list > .choice-btn:is(.is-correct, .is-wrong-pick) {
+    justify-content: flex-start;
+  }
+
+  .quiz-card .choice-list > .choice-btn .choice-mark {
+    margin-left: auto;
+  }
+}
+
+/* ---- iPad landscape: touch, no hover ---- */
+@media (min-width: 1024px) and (hover: none) and (pointer: coarse) {
+  /* An icon rail with labels under the icons. */
+  #app:has(> .bottom-nav) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  #app > .bottom-nav {
+    width: 84px;
+    padding: 20px 8px;
+    gap: 6px;
+  }
+
+  .bottom-nav-brand {
+    display: none;
+  }
+
+  .bottom-nav-item {
+    min-height: 64px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 0;
+    border-radius: var(--radius-md);
+  }
+
+  .bottom-nav-label {
+    font-size: 0.7rem;
+  }
+
+  /* No keyboard to hint at; a slimmer side column leaves the library room. */
+  .home-screen {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    column-gap: 20px;
+  }
+
+  .home-shortcuts {
+    display: none;
+  }
+
+  /* On a module the rail grows a list pane: the folder's decks beside the detail. */
+  #app > .bottom-nav.module-nav {
+    width: 456px;
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    column-gap: 16px;
+    align-content: start;
+    padding-right: 0;
+  }
+
+  .module-nav > .bottom-nav-item {
+    grid-column: 1;
+  }
+
+  .module-nav > .module-deck-list {
+    grid-column: 2;
+    grid-row: 1 / span 20;
+    margin: -20px 0 -20px;
+    padding: 20px 16px;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    border-left: 1px solid var(--editorial-line);
+    gap: 12px;
+  }
+
+  .module-deck-today {
+    display: block;
+    min-height: 52px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--editorial-lime, #c7ff55);
+    color: var(--editorial-ink);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: var(--weight-black);
+  }
+
+  .module-deck-folder {
+    margin: 6px 4px 0;
+    font-size: 0.85rem;
+    letter-spacing: 0;
+    color: var(--editorial-ink);
+  }
+
+  .module-deck-items {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--editorial-line);
+    border-radius: var(--radius-lg);
+    background: #fff;
+  }
+
+  .module-deck-item {
+    min-height: 58px;
+    gap: 12px;
+    padding: 0 14px;
+    border-top: 1px solid #eef0f4;
+    border-radius: 0;
+  }
+
+  .module-deck-item:first-child {
+    border-top: 0;
+  }
+
+  .module-deck-mark {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    color: #fff;
+  }
+
+  .module-deck-svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+
+  .module-deck-text strong {
+    font-size: 0.95rem;
+  }
+
+  .module-deck-meta {
+    display: block;
+    color: var(--editorial-subtle);
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+
+  /* The detail pane: one column, the start bar fixed along its bottom edge (right thumb). */
+  .module-screen {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 120px !important;
+  }
+
+  .module-screen > .module-conditions-column {
+    grid-row: 4;
+  }
+
+  .module-screen > .module-start-panel {
+    grid-column: 1;
+    grid-row: 3;
+    position: static;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .module-start-panel > .v2-quick-start {
+    border: 1px solid var(--editorial-line);
+    border-radius: var(--radius-lg);
+    background: #fff;
+  }
+
+  .module-start-panel > .v2-start-dock {
+    position: fixed;
+    left: 456px;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    flex-direction: row;
+    align-items: center;
+    padding: 14px 24px calc(18px + var(--safe-bottom, 0px));
+    border-top: 1px solid var(--editorial-line);
+    background: rgba(255, 255, 255, 0.94);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  .module-start-panel .v2-start-summary {
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  .module-start-panel .v2-start-dock > .v2-start {
+    width: auto;
+    min-width: 240px;
+    min-height: 58px;
+  }
+
+  .module-conditions-column .check-label,
+  .module-conditions-column .field-label {
+    min-height: 54px;
+  }
+
+  /* Choices as a 2 × 2 grid of large buttons; tools stay at the bottom left, 次へ at the bottom right. */
+  .quiz-card:not(.done) .choice-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .quiz-card:not(.done) .choice-list > .choice-btn {
+    min-height: 76px;
+    margin: 0;
+  }
+
+  .quiz-card.is-answered:not(.done) .quiz-controls .btn {
+    min-height: 60px;
+  }
+}
+
+/* The sidebar and list pane are wide-only; a module on a phone keeps its own start bar. */
+@media (max-width: 1023.98px) {
+  #app > .bottom-nav.module-nav {
+    display: none;
+  }
+}

@@ -214,9 +214,17 @@ export class StudyApplication {
   }
 
   private appendShell(route: AppRoute, navigation: Navigation): void {
-    if (route.name === 'module' || route.name === 'today' || route.name === 'exam' || route.name === 'debugLog') return;
-    this.root.append(
-      renderBottomNav(isBottomNavSection(route.name) ? route.name : undefined, navigation)
-    );
+    if (route.name === 'today' || route.name === 'exam' || route.name === 'debugLog') return;
+    const nav = renderBottomNav(isBottomNavSection(route.name) ? route.name : undefined, navigation);
+    // A module keeps its own start bar on phones; the sidebar appears from the wide layout up.
+    if (route.name === 'module') {
+      nav.classList.add('module-nav');
+      // Show where the module lives without disabling the way back to it.
+      nav.querySelector('.bottom-nav-item')?.classList.add('active', 'is-parent');
+    }
+    // A screen may hand the sidebar a list of its own (the module's sibling decks).
+    const slot = this.root.querySelector<HTMLElement>(':scope > main.screen [data-nav-slot]');
+    if (slot) nav.append(slot);
+    this.root.append(nav);
   }
 }

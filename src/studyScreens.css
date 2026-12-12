@@ -296,7 +296,7 @@
 }
 
 /* Start bar: fixed to the bottom edge like a navigation bar; what will start sits beside or above the button. */
-.module-screen:has(> .v2-start-dock) {
+.module-screen:has(.v2-start-dock) {
   padding-bottom: calc(140px + var(--safe-bottom, 0px));
 }
 
@@ -334,7 +334,7 @@
 }
 
 /* A finished session shows its own next steps; the bar would only cover them. */
-.module-screen:has(.quiz-mount > .quiz-card.done) > .v2-start-dock {
+.module-screen:has(.quiz-mount > .quiz-card.done) .v2-start-dock {
   display: none;
 }
 

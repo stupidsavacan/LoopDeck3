@@ -572,7 +572,10 @@ export function renderInlineQuiz(
   const visualReferences = renderQuestionVisualReferences(question);
   if (visualReferences) card.append(visualReferences);
   if (confidencePicker) card.append(confidencePicker.element);
-  card.append(answerArea, controls, resultArea);
+  // Phones read the wrapper as plain flow; the wide layouts make it the right column (explanation, then 次へ).
+  const side = el('div', 'quiz-side');
+  side.append(controls, resultArea);
+  card.append(answerArea, side);
   container.append(card);
   stopWaitingForSpeech = whenSpeechReady(() => {
     if (isCurrentRender()) readAloud.hidden = false;
