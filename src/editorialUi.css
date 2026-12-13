@@ -906,8 +906,11 @@ body {
   grid-template-columns: 1fr;
 }
 
-.import-screen .data-actions .btn.primary {
-  justify-self: start;
+.import-screen :is(.data-actions, .worksheet-card, .authoring-card) > .btn.primary {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  font-size: 1rem;
 }
 
 .v2-danger-zone {
@@ -1210,10 +1213,6 @@ body {
   .v2-quiz-tools .icon-button-mark {
     width: 18px;
     height: 18px;
-  }
-
-  .import-screen .authoring-card .btn.primary {
-    width: 100%;
   }
 }
 
@@ -4452,4 +4451,33 @@ summary:focus-visible {
     width: auto;
     min-width: 0;
   }
+}
+
+.import-folder {
+  border-top: 1px solid var(--editorial-line);
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+
+.import-folder summary {
+  cursor: pointer;
+  padding-block: 12px;
+  font-weight: var(--weight-bold);
+}
+
+.import-module {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.import-module .btn {
+  text-align: left;
+  white-space: normal;
+  min-width: 0;
+}
+
+.import-module small {
+  white-space: nowrap;
 }

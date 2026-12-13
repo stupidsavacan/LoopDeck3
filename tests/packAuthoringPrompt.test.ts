@@ -18,7 +18,7 @@ describe('pack authoring prompt', () => {
 
   it('ships the current Sol-oriented authoring contract with semantic drift guards', () => {
     expect(packAuthoringPrompt.length).toBeGreaterThan(8000);
-    expect(packAuthoringPrompt).toContain('Authoring contract revision: 2026-10-24');
+    expect(packAuthoringPrompt).toContain('Authoring contract revision: 2026-12-13');
     expect(packAuthoringPrompt).toContain('Target LoopDeck packVersion: 1');
     expect(packAuthoringPrompt).toContain('Prompt target: modern reasoning models including GPT-5.6 Sol');
 
@@ -140,7 +140,7 @@ describe('pack authoring prompt', () => {
       }) as typeof window.setTimeout);
 
       const download = [...root.querySelectorAll<HTMLButtonElement>('button')].find(
-        (button) => button.textContent === 'AI用Pack作成プロンプトを保存'
+        (button) => button.textContent === 'AI用プロンプトを保存'
       );
       expect(download).toBeDefined();
 

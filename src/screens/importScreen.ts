@@ -1,3 +1,6 @@
+import { buildHomeFolders } from '../core/homeFolders';
+import { dissolveUserFolder } from '../core/libraryLayout';
+import { readLibraryLayout, writeLibraryLayout } from '../storage/libraryLayout';
 import type { ScreenContext } from '../app/context';
 import { writeDebugLog } from '../debug/debugLog';
 import { validateActivePackIdentities } from '../packs/packValidator';
@@ -7,7 +10,7 @@ import { loadBuiltinPacks } from '../packs/builtinLoader';
 import { analyzeImportConflicts, sharedModuleIds } from '../packs/importConflictAnalysis';
 import { mergeLoopDeckPacks, mergeLoopDeckPacksIntoExisting, type MergePackReport } from '../packs/packMerger';
 import packAuthoringPrompt from '../packs/packAuthoringPrompt.txt?raw';
-import { getActiveModules, getActivePacks, getActiveQuestions, resolveActivePacks } from '../packs/packResolver';
+import { getActiveModules, getActivePacks, getActiveQuestions, resolveActivePacks, withModuleTitles } from '../packs/packResolver';
 import { createLoopDeckZipBlob, makePackFileStem, stringifyLoopDeckJson } from '../packs/zipExporter';
 import { saveBlob } from '../platform/fileSave';
 import { readImportFile } from '../services/importFileService';
@@ -138,7 +141,7 @@ export async function renderImportScreen(context: ScreenContext): Promise<void> 
     el('h2', '', 'AIで教材Packを作る'),
     el('p', 'hint', 'LoopDeckの現行形式・問題タイプ・画像・安全制限をまとめた作成用プロンプトです。AIへ渡してから教材作成を依頼できます。')
   );
-  const downloadPrompt = button('AI用Pack作成プロンプトを保存', 'btn primary');
+  const downloadPrompt = button('AI用プロンプトを保存', 'btn primary');
   downloadPrompt.onclick = () => void exportPackAuthoringPrompt();
   authoringCard.append(downloadPrompt);
 
@@ -448,8 +451,59 @@ export async function renderImportScreen(context: ScreenContext): Promise<void> 
     if (file) void handleFile(file);
   });
 
+  const layout = readLibraryLayout();
+  const display = withModuleTitles(packView, layout.moduleTitles);
+  const shelves = el('section', 'card import-folders');
+  shelves.append(el('h2', '', 'ホームの教材'));
+  const visible = display.modules.filter((module) => module.questionIds.length > 0);
+  for (const folder of buildHomeFolders(display.packs, visible, layout)) {
+    if (!folder.moduleIds.length) continue;
+    const group = el('details', 'import-folder');
+    const summary = el('summary', '', folder.title);
+    summary.append(el('small', '', ' ・ ' + folder.moduleIds.length + '件'));
+    group.append(summary);
+    const removable: string[] = [];
+    for (const id of folder.moduleIds) {
+      const module = display.moduleById.get(id)!;
+      const imported = importedIds.has(display.modulePackIdById.get(id)!);
+      if (imported) removable.push(id);
+      const row = el('div', 'import-module');
+      const link = button(module.title, 'btn ghost');
+      link.onclick = () => context.navigation.module(id);
+      row.append(link, el('small', '', module.questionIds.length + '問' + (imported ? '' : ' / 内蔵')));
+      group.append(row);
+    }
+    if (removable.length) {
+      const mixed = removable.length !== folder.moduleIds.length;
+      const remove = button(mixed ? '読み込んだ教材だけ削除' : 'フォルダごと削除', 'btn ghost danger');
+      remove.onclick = () => runInstall(remove, async () => {
+        const snapshot = resolveActivePacks([...loadBuiltinPacks(), ...importedPacks]);
+        if (JSON.stringify(readLibraryLayout()) !== JSON.stringify(layout) ||
+            JSON.stringify(snapshot.packs) !== JSON.stringify(activePacks)) {
+          throw new Error('教材またはフォルダが変更されました。画面を開き直してください。');
+        }
+        const names = removable.map((id) => display.moduleById.get(id)!.title).join('、');
+        if (!window.confirm(
+          '「' + folder.title + '」から' + removable.length + '件を削除しますか？\n' + names +
+          '\n対象のブックマーク・復習進捗・再開位置は消えます。過去の回答はバックアップに残ります。内蔵教材は削除されません。' +
+          '\n同期中のパックに他の教材が残る場合は、変更が同期されます。'
+        )) return;
+        await studyStore.deleteFolderModules(importedPacks, removable);
+        const current = readLibraryLayout();
+        const next = folder.kind === 'user' && !mixed && JSON.stringify(current) === JSON.stringify(layout)
+          ? dissolveUserFolder(current, folder.id) : current;
+        for (const id of removable) delete next.moduleTitles[id];
+        for (const entry of next.folders) entry.moduleIds = entry.moduleIds.filter((id) => !removable.includes(id));
+        toast(writeLibraryLayout(next) ? '教材を削除しました。' : '教材は削除しましたが、表示設定を更新できませんでした。');
+        await onImported();
+      });
+      group.append(remove);
+    }
+    shelves.append(group);
+  }
+
   const packageList = el('section', 'card');
-  packageList.append(el('h2', '', '現在の教材パック / 書き出し'));
+  packageList.append(el('h2', '', '元のパック / 書き出し'));
   const list = el('div', 'weak-list');
   for (const pack of activePacks) {
     const row = el('div', 'weak-row pack-row');
@@ -533,6 +587,6 @@ export async function renderImportScreen(context: ScreenContext): Promise<void> 
     ])
   );
 
-  screen.append(header, card, uploadCard, preview, packageList, worksheetCard, dataCard, authoringCard, note);
+  screen.append(header, card, uploadCard, preview, shelves, packageList, worksheetCard, dataCard, authoringCard, note);
   root.append(screen);
 }

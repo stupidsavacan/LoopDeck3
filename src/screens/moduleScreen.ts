@@ -1,3 +1,4 @@
+import { sheetHandle } from '../ui/bottomSheet';
 import { getUnresolvedMistakeIds } from '../core/unresolvedMistakes';
 import type { ScreenContext } from '../app/context';
 import { encodeStudyCategory } from '../core/studyCategory';
@@ -538,7 +539,6 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
   const sheetStart = button('この条件で始める', 'btn primary v2-settings-sheet-start');
   const sheetBody = el('div', 'bottom-sheet-body');
   sheetBody.append(sheetHead, toggleBody, sheetStart);
-  sheet.append(el('div', 'bottom-sheet-grab'), sheetBody);
   const closeSheet = () => {
     window.removeEventListener('hashchange', closeSheet);
     if (sheet.open) {
@@ -546,6 +546,7 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
       else sheet.removeAttribute('open');
     }
   };
+  sheet.append(sheetHandle(sheet, closeSheet), sheetBody);
   customize.onclick = () => {
     if (sheet.open) return;
     if (typeof sheet.showModal === 'function') sheet.showModal();
