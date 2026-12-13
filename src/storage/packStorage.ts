@@ -5,7 +5,8 @@ import { loadBuiltinPacks } from '../packs/builtinLoader';
 import type { LoopDeckPack } from '../core/models';
 import type { ImportedPackAsset, PackAssetWriteStrategy } from '../packs/packTypes';
 import type { StoredPackAsset } from './storageTypes';
-import type { LocalDatabase } from './indexedDb';
+import { resolveActivePacks } from '../packs/packResolver';
+import { CLOUD_STORES, type LocalDatabase } from './indexedDb';
 import { packAssetId } from '../packs/packAssetIdentity';
 import { isSafeImageAssetRef } from '../packs/assetSafety';
 import { PACK_LIFECYCLE_STORES, reconcilePackLearningState, retireQuestionLearningState } from './packLearningState';
@@ -120,6 +121,58 @@ export async function savePackWithAssets(
     };
   });
   clearBrowserStudyState(pack.packId);
+}
+
+/** Remove only the active modules shown in the confirmation, preserving pack priority. */
+export async function deleteImportedModules(database: LocalDatabase, expected: LoopDeckPack[], ids: string[]): Promise<void> {
+  const selected = new Set(ids);
+  const owners = resolveActivePacks([...loadBuiltinPacks(), ...expected]).modulePackIdById;
+  const changes = new Map<string, LoopDeckPack | null>();
+  for (const pack of expected) {
+    const remove = (id: string) => selected.has(id) && owners.get(id) === pack.packId;
+    const modules = pack.modules.filter((module) => !remove(module.id));
+    if (modules.length === pack.modules.length) continue;
+    const questions = pack.questions.filter((question) => !remove(question.moduleId));
+    const folders = pack.folders.filter((folder) => modules.some((module) => module.folderId === folder.id));
+    changes.set(pack.packId, modules.length ? validatedPackForStorage({ ...pack, folders, modules, questions }) : null);
+  }
+  if (!changes.size) throw new Error('削除できる教材がありません。');
+  const next = expected.flatMap((pack) => changes.has(pack.packId) ? changes.get(pack.packId) ?? [] : pack);
+  const errors = validateActivePackIdentities([...loadBuiltinPacks(), ...next]).filter((issue) => issue.level === 'error');
+  if (errors.length) throw new Error(errors.map((issue) => issue.message).join(' / '));
+
+  const saved = await database.transact([...PACK_LIFECYCLE_STORES, ...CLOUD_STORES], 'readwrite', (tx) => {
+    const store = tx.objectStore('packs');
+    const rows = store.getAll();
+    const result = { current: false };
+    rows.onsuccess = () => {
+      const sorted = rows.result.sort((a, b) => installedOrder(a) - installedOrder(b));
+      if (JSON.stringify(recoverStoredPacks(sorted)) !== JSON.stringify(expected)) return;
+      result.current = true;
+      reconcilePackLearningState(tx, expected, next);
+      for (const [packId, pack] of changes) {
+        if (pack) {
+          const order = installedOrder(sorted.find((row) => row.packId === packId));
+          store.put({ ...pack, installedOrder: order, contentRevision: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}:${Math.random()}` });
+          recordPackMutation(tx, pack, [], 'upsert');
+        } else {
+          store.delete(packId);
+          recordPackDeletion(tx, packId);
+        }
+        const paths = new Set(pack?.questions.map((question) => question.imageAsset));
+        const request = tx.objectStore('packAssets').index('byPackId').openCursor(IDBKeyRange.only(packId));
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return;
+          if (!paths.has(cursor.value.path)) cursor.delete();
+          cursor.continue();
+        };
+      }
+    };
+    return result;
+  });
+  if (!saved.current) throw new Error('教材が変更されました。画面を開き直してください。');
+  for (const [id, pack] of changes) clearBrowserStudyState(id, pack ? selected : undefined);
 }
 
 export async function deletePackAndAssets(database: LocalDatabase, packId: string): Promise<void> {

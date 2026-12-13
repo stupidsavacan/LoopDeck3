@@ -342,9 +342,19 @@ body:has(#app > .organize-bar) .toast {
 }
 
 .bottom-sheet-grab {
+  display: grid;
+  justify-items: center;
+  padding: 10px 0 14px;
+  margin-bottom: -14px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.bottom-sheet-grab::before {
+  content: "";
   width: 44px;
   height: 5px;
-  margin: 10px auto 0;
   border-radius: var(--radius-pill);
   background: var(--editorial-line-strong);
 }

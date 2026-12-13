@@ -85,3 +85,31 @@ describe('imported pack asset storage', () => {
     await studyStore.deleteImportedPack(packId);
   });
 });
+
+describe('folder deletion', () => {
+  it('keeps other modules and their assets, removes empty packs and rejects stale selections', async () => {
+    const a = pack('folder-one');
+    a.folders.push({ id: 'keep-folder', title: 'Keep' });
+    a.modules.push({ ...a.modules[0], id: 'keep', folderId: 'keep-folder', questionIds: ['keep-q'] });
+    a.questions.push({ ...a.questions[0], id: 'keep-q', moduleId: 'keep', imageAsset: 'images/keep.png' });
+    const b = pack('folder-two');
+    b.modules[0].id = 'second';
+    b.modules[0].questionIds = ['second-q'];
+    b.questions[0].moduleId = 'second';
+    b.questions[0].id = 'second-q';
+    await studyStore.saveImportedPackWithAssets(a, [asset(a.packId, 'images/map.png'), asset(a.packId, 'images/keep.png')], 'replace');
+    const stale = await studyStore.getImportedPacks();
+    await studyStore.saveImportedPack(b);
+    await expect(studyStore.deleteFolderModules(stale, ['m'])).rejects.toThrow('変更');
+    expect(await studyStore.getPackAsset(a.packId, 'images/map.png')).toBeDefined();
+    await studyStore.deleteFolderModules(await studyStore.getImportedPacks(), ['m', 'second']);
+    const result = await studyStore.getImportedPacks();
+    expect(result.some((p) => p.packId === b.packId)).toBe(false);
+    expect(result.find((p) => p.packId === a.packId)).toMatchObject({
+      modules: [{ id: 'keep' }], questions: [{ id: 'keep-q' }], folders: [{ id: 'keep-folder' }]
+    });
+    expect(await studyStore.getPackAsset(a.packId, 'images/map.png')).toBeUndefined();
+    expect(await studyStore.getPackAsset(a.packId, 'images/keep.png')).toBeDefined();
+    await studyStore.deleteImportedPack(a.packId);
+  });
+});
