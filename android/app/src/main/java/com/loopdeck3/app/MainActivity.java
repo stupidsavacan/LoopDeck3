@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     private int nextPickerRequest = 2410;
     private PendingSave pendingSave;
     private WebView webView;
+    private AppUpdater appUpdater;
 
     private static final class PendingSave {
         final String saveId;
@@ -271,6 +272,8 @@ public class MainActivity extends Activity {
         }
 
         webView.addJavascriptInterface(new LoopDeckBridge(), "LoopDeck3Host");
+        appUpdater = new AppUpdater(this);
+        if (AppUpdater.isSupported(this)) webView.addJavascriptInterface(appUpdater.new Bridge(), "LoopDeckUpdate");
         if (BuildConfig.CLOUD_SYNC_ENABLED) webView.addJavascriptInterface(new CloudBridge(this), "LoopDeckCloud");
         CloudWorker.schedule(this);
         final String syncOrigin = BuildConfig.CLOUD_SYNC_ENABLED ? BuildConfig.SYNC_API_ORIGIN : "";
@@ -330,6 +333,14 @@ public class MainActivity extends Activity {
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(ASSET_BASE_URL + "index.html");
         }
+
+        appUpdater.checkOnLaunch();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (appUpdater != null) appUpdater.onResume();
     }
 
     private boolean shouldBlockNavigation(Uri uri) {
@@ -592,6 +603,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (appUpdater != null) {
+            appUpdater.dispose();
+            appUpdater = null;
+        }
         cancelFileChooser();
         saveSessionHandler.removeCallbacksAndMessages(null);
         PendingSaveBuffer[] buffers;
@@ -611,6 +626,7 @@ public class MainActivity extends Activity {
 
         if (webView != null) {
             webView.removeJavascriptInterface("LoopDeck3Host");
+            webView.removeJavascriptInterface("LoopDeckUpdate");
             webView.destroy();
             webView = null;
         }

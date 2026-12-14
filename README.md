@@ -36,6 +36,10 @@ npm run code:map
 
 mainへのマージ・pushで、署名付きAPKと単体HTMLを自動生成し、ReleaseのLatestに掲載します。L2と同じ `signed-apk-<run>-<attempt>` タグとビルド番号の方式を使います。タグの手動pushや `package.json` のバージョン更新は不要です。手動実行も同じ方式で新しいReleaseを作成します。公開前に型・静的検査・単体テスト・ブラウザQA・署名検証・APK内HTMLとの完全一致を確認します。失敗したビルドは公開しません。
 
+### アプリ内更新
+
+署名付きリリース版（`com.loopdeck3.app`）は、起動時に1日1回までReleaseのLatestを確認し、新しいビルドがあれば更新を提案します（`android/app/src/main/java/com/loopdeck3/app/AppUpdater.java`）。ダウンロードはユーザーが「更新する」を押したときだけです。`SHA256SUMS.txt` のハッシュ、パッケージ名、タグから計算したversionCode、署名証明書を確認してから、Androidのインストーラーに渡します。デバッグ版とQA版は更新を確認しません。タグ名・APK名・versionCodeの規則（`UpdateRules.java`）は、このワークフローと `scripts/android-version.mjs` に合わせてあります。どちらかを変えるときは両方を直し、`cd android && gradle testDebugUnitTest` を実行してください。
+
 Actionsの `Build Android Debug APK` もHTMLとデバッグAPKを生成し、`LoopDeck3-debug-apk` 成果物としてまとめて保存します。普段のダウンロードにはReleaseの署名付きAPK・HTMLを使用します。
 
 署名鍵の扱いは [android/README_SIGNING.md](android/README_SIGNING.md)。Androidの実機でのファイル選択・保存・復帰はブラウザQAとは別に確認が必要です。

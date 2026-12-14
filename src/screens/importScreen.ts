@@ -10,6 +10,7 @@ import packAuthoringPrompt from '../packs/packAuthoringPrompt.txt?raw';
 import { getActiveModules, getActivePacks, getActiveQuestions, resolveActivePacks } from '../packs/packResolver';
 import { createLoopDeckZipBlob, makePackFileStem, stringifyLoopDeckJson } from '../packs/zipExporter';
 import { saveBlob } from '../platform/fileSave';
+import { nativeUpdate } from '../platform/nativeUpdate';
 import { readImportFile } from '../services/importFileService';
 import { collectPackExportAssets } from '../services/packExport';
 import type { StudyRepository } from '../storage/studyRepository';
@@ -82,6 +83,33 @@ function appendMergeReport(container: HTMLElement, report: MergePackReport): voi
   const reportBox = el('div', 'merge-report');
   reportBox.append(el('h3', '', 'マージ更新の内容'), infoList(mergeReportItems(report)));
   container.append(reportBox);
+}
+
+/** Last card of the 教材 tab, only in the Android release app (see platform/nativeUpdate). */
+function renderAppUpdateCard(): HTMLElement | undefined {
+  const bridge = nativeUpdate();
+  if (!bridge) return undefined;
+  let version = '';
+  try {
+    version = bridge.installedVersion();
+  } catch {
+    version = '';
+  }
+  const updateCard = el('section', 'card app-update-card');
+  const check = button('更新を確認', 'btn ghost');
+  check.onclick = () => {
+    try {
+      bridge.checkForUpdate();
+    } catch {
+      toast('更新を確認できませんでした。');
+    }
+  };
+  updateCard.append(
+    el('h2', '', 'アプリの更新'),
+    el('p', 'hint', version ? `このアプリ: ${version}` : '新しいバージョンが公開されているか確認します。'),
+    check
+  );
+  return updateCard;
 }
 
 export async function renderImportScreen(context: ScreenContext): Promise<void> {
@@ -534,5 +562,7 @@ export async function renderImportScreen(context: ScreenContext): Promise<void> 
   );
 
   screen.append(header, card, uploadCard, preview, packageList, worksheetCard, dataCard, authoringCard, note);
+  const updateCard = renderAppUpdateCard();
+  if (updateCard) screen.append(updateCard);
   root.append(screen);
 }
