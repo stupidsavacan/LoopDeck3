@@ -104,4 +104,7 @@ tasks.named("preBuild") {
 dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.work:work-runtime:2.10.1")
+    // FileProvider hands the downloaded update APK to Android's installer (AppUpdater).
+    implementation("androidx.core:core:1.12.0")
+    testImplementation("junit:junit:4.13.2")
 }
