@@ -24,6 +24,11 @@ export function isBottomNavSection(value: string): value is BottomNavSection {
 export function renderBottomNav(current: BottomNavSection | undefined, targets: BottomNavTargets): HTMLElement {
   const nav = el('nav', 'bottom-nav');
   nav.setAttribute('aria-label', '主要ナビゲーション');
+  // Only the wide-screen sidebar shows the app name; the phone bar has no room for it.
+  const brand = el('span', 'bottom-nav-brand', 'LoopDeck');
+  brand.append(el('b', '', '3'));
+  brand.setAttribute('aria-hidden', 'true');
+  nav.append(brand);
 
   const items: BottomNavItem[] = [
     { id: 'home', label: 'ホーム', icon: 'home', action: targets.home },

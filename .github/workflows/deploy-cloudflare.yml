@@ -1,0 +1,193 @@
+# Auto-deploy to the owner's Cloudflare account after a merge to main.
+# Web app (Worker "app") deploys on every push; the sync API (Worker "sync")
+# only when server/ or the canonical sources of its Pack protocol bundle change.
+# One-time setup (API token + account ID secrets): docs/cloud-sync-cloudflare.md
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy_sync:
+        description: Also deploy the sync API (server/)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Never run two deploys at once. A newer run waits instead of cancelling a
+# deploy that is already in progress.
+concurrency:
+  group: loopdeck-cloudflare-deploy
+  cancel-in-progress: false
+
+env:
+  NODE_ENV: development
+  NPM_CONFIG_PRODUCTION: "false"
+
+jobs:
+  changes:
+    name: Detect sync API changes
+    runs-on: ubuntu-latest
+    outputs:
+      sync: ${{ steps.detect.outputs.sync }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decide whether the sync API must deploy
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          DISPATCH_SYNC: ${{ inputs.deploy_sync }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            sync="${DISPATCH_SYNC:-false}"
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            echo "Previous commit unknown; deploying the sync API to be safe."
+            sync=true
+          else
+            changed="$(git diff --name-only "$BEFORE" "$AFTER")"
+            printf 'Changed files:\n%s\n' "$changed"
+            # Files under src/ that are bundled into server/generated/pack-protocol.mjs.
+            protocol_sources="$(node -e "console.log(Object.keys(require('./server/generated/protocol.json').sources).join('\n'))")"
+            if grep -qE '^server/' <<<"$changed" || grep -qxF -f <(printf '%s\n' "$protocol_sources") <<<"$changed"; then
+              sync=true
+            else
+              sync=false
+            fi
+          fi
+          echo "sync=$sync"
+          echo "sync=$sync" >> "$GITHUB_OUTPUT"
+
+  web-check:
+    name: Web checks and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20.19.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci --include=dev
+
+      - name: Check TypeScript
+        run: npm run lint
+
+      - name: Run web tests
+        run: npm test
+
+      # Same as `npm run deploy:web` minus the upload: typecheck + vite build into dist/.
+      # No VITE_* variables are needed: cloud sync is on unless VITE_CLOUD_SYNC_ENABLED=false.
+      - name: Build web assets
+        run: npm run build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy-sync:
+    name: Deploy sync API (sync.loopdeck3.workers.dev)
+    needs: [changes, web-check]
+    if: needs.changes.outputs.sync == 'true'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Require Cloudflare secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets (docs/cloud-sync-cloudflare.md)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Wrangler 4.92 needs Node 22+; matches ci.yml's cloud-sync-check.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+
+      - run: npm ci --include=dev
+      - run: npm ci --prefix server --include=dev
+
+      - name: Check server types
+        working-directory: server
+        run: npx --no-install tsc --noEmit
+
+      # Regenerates server/generated from src/ and runs the HTTP + two-client tests.
+      - name: Test sync API
+        run: npm run test:cloud-server
+
+      # No-op when every migration in server/drizzle is already applied.
+      - name: Apply D1 migrations
+        working-directory: server
+        run: node node_modules/wrangler/bin/wrangler.js d1 migrations apply loopdeck3-sync --remote -c wrangler.sync.jsonc
+
+      # Same as `npm run deploy:sync`. The SYNC_PASSPHRASE secret stays in Cloudflare.
+      - name: Deploy sync Worker
+        run: node server/node_modules/wrangler/bin/wrangler.js deploy -c server/wrangler.sync.jsonc
+
+  deploy-web:
+    name: Deploy web app (app.loopdeck3.workers.dev)
+    needs: [web-check, deploy-sync]
+    # Runs when the sync deploy succeeded or was not needed.
+    if: >-
+      always() &&
+      needs.web-check.result == 'success' &&
+      (needs.deploy-sync.result == 'success' || needs.deploy-sync.result == 'skipped')
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Require Cloudflare secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets (docs/cloud-sync-cloudflare.md)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      # Only the repo's pinned wrangler is needed here; dist/ comes from web-check.
+      - run: npm ci --prefix server --include=dev
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-dist
+          path: dist/
+
+      # Same as the upload half of `npm run deploy:web`.
+      - name: Deploy web Worker
+        run: node server/node_modules/wrangler/bin/wrangler.js deploy -c wrangler.app.jsonc

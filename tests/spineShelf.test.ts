@@ -44,6 +44,20 @@ beforeEach(async () => {
 });
 
 describe('home spine shelf', () => {
+  it('folds the view switch and 整理 behind 表示・整理 and has no すべて表示', () => {
+    const root = document.createElement('div');
+    renderHomeScreen(screenContext({ root, catalog: resolveActivePacks([pack]), navigation: { module: vi.fn() } }));
+    const row = root.querySelector<HTMLElement>('.home-section-row')!;
+    const menu = root.querySelector<HTMLButtonElement>('.home-shelf-menu')!;
+    expect(menu.textContent).toBe('表示・整理');
+    expect(menu.getAttribute('aria-controls')).toBe(row.querySelector('.home-section-actions')?.id);
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    menu.click();
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+    expect(row.classList.contains('menu-open')).toBe(true);
+    expect([...root.querySelectorAll('button')].some((button) => button.textContent === 'すべて表示')).toBe(false);
+  });
+
   it('keeps cards by default and switches to spines on request', async () => {
     const module = vi.fn();
     const root = document.createElement('div');

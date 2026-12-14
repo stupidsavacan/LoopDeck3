@@ -1,6 +1,6 @@
 # LoopDeck Pack Authoring Contract
 
-Authoring contract revision: 2026-10-24
+Authoring contract revision: 2026-12-13
 Target LoopDeck packVersion: 1
 Prompt target: modern reasoning models including GPT-5.6 Sol
 
@@ -54,6 +54,8 @@ This hierarchy is a hard default. Do not promote source-file boundaries into hig
 - Do not create a Folder merely because the source contains multiple pages, images, chapters, headings, or topics.
 - Do not invent subject-taxonomy Folders such as `地理総合` merely to organize a batch unless the user explicitly asked for that Folder or the source already defines that broad collection.
 - If the user specifies a test/term/folder, use it.
+- Home groups modules by folder ID across packs. Reuse a folder ID only for the same intended shelf. The last active pack defining that ID supplies the folder title and description. A pack title identifies the export, not the shelf.
+- User-created folders, custom ordering and display names belong to the local library layout. Never encode them as pack fields or infer a new module ID from a renamed display title. Keep authored module titles meaningful on their own.
 - If no broad grouping is supplied, prefer one neutral Folder for the imported set rather than inventing several Folders.
 
 ### Module rules

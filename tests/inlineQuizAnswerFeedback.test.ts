@@ -108,24 +108,19 @@ describe('inline quiz answer feedback', () => {
     expect(choiceButton(container, 'ベルリン').className).toContain('is-wrong-pick');
   });
 
-  it('splits explanations into tabs and opens the learner answer first after a miss', async () => {
+  it('stacks explanations by importance after a miss: why the answer is right, then the pick, then 補足 folded', async () => {
     const container = render(threeB);
     choiceButton(container, 'カイロ').click();
     await settle();
 
-    const tabs = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['正解の解説', '選んだ答え', '補足']);
-    expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
-    const visible = () => [...container.querySelectorAll<HTMLElement>('[role="tabpanel"]')].filter((panel) => !panel.hidden);
-    expect(visible().map((panel) => panel.dataset.panel)).toEqual(['picked']);
-    expect(visible()[0].querySelector('.confusion-table')?.textContent).toContain('エジプト側');
-
-    tabs[0].click();
-    expect(visible().map((panel) => panel.dataset.panel)).toEqual(['correct']);
-
-    tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-    expect(visible().map((panel) => panel.dataset.panel)).toEqual(['more']);
-    expect(document.activeElement).toBe(tabs[2]);
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(container.querySelector('.result .result-answer')?.textContent).toBe('正解は「ベルリン」');
+    const sections = [...container.querySelectorAll<HTMLElement>('.result-area > .result-section')];
+    expect(sections.map((section) => section.dataset.panel)).toEqual(['correct', 'picked', 'more']);
+    expect(sections[0].querySelector('.correct-answer-explanation')?.textContent).toContain('3B政策');
+    expect(sections[1].querySelector('.confusion-table')?.textContent).toContain('エジプト側');
+    expect(sections[2].tagName).toBe('DETAILS');
+    expect((sections[2] as HTMLDetailsElement).open).toBe(false);
   });
 
   it('keeps a single explanation without tabs', async () => {

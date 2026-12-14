@@ -8,7 +8,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const properties = await readFile(resolve(root, 'android/gradle.properties'), 'utf8');
 const origin = /^syncApiOrigin=(\S+)\s*$/m.exec(properties)?.[1];
 assert.ok(origin, 'Release cloud API must be configured in android/gradle.properties.');
-assert.match(origin, /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.chatgpt\.site$/);
+// Same rule as android/app/build.gradle.kts: the old ChatGPT Sites API or our own Cloudflare Worker.
+assert.match(origin, /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.(chatgpt\.site|workers\.dev)$/);
 
 const config = await readFile(resolve(root, 'android/app/build/generated/source/buildConfig/release/com/loopdeck3/app/BuildConfig.java'), 'utf8');
 function stringField(name) {

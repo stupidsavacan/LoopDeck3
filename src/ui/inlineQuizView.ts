@@ -181,16 +181,18 @@ export function appendQuizResult(
   onDetour?: (explanation: WrongAnswerExplanation) => void,
   typedAnswer?: string
 ): void {
+  // The verdict and the right answer lead in one line; explanations follow in order of importance.
   const resultBox = el('div', result === 'correct' ? 'result correct' : 'result wrong');
+  const answerText = answerToText(getCorrectAnswer(question));
   resultBox.append(
-    el('strong', '', result === 'revealed' ? '答え表示' : result === 'correct' ? '正解' : '不正解'),
-    el('span', 'result-answer', `答え：${answerToText(getCorrectAnswer(question))}`)
+    el('strong', 'result-verdict', result === 'revealed' ? '答え表示' : result === 'correct' ? '正解' : '不正解'),
+    el('span', 'result-answer', result === 'correct' ? `「${answerText}」` : `正解は「${answerText}」`)
   );
   const sentenceDiff = result === 'wrong' && typedAnswer !== undefined ? renderSentenceDiff(question, typedAnswer) : undefined;
   if (sentenceDiff) resultBox.append(sentenceDiff);
   if (nearMiss) resultBox.append(el('span', 'near-miss-note', 'かなり近い答えです。復習優先度は軽めに記録しました。'));
   container.append(resultBox);
-  appendResultTabs(container, resultPanels(question, result, wrongExplanation, onDetour));
+  appendResultSections(container, resultPanels(question, result, wrongExplanation, onDetour));
 }
 
 const RATING_CHOICES: Array<[CorrectRating, string]> = [
@@ -280,8 +282,8 @@ function resultPanels(
   if (correctText) {
     panels.push({
       id: 'correct',
-      label: '正解の解説',
-      fill: (panel) => appendExplanation(panel, 'correct-answer-explanation', '正解の解説', correctText)
+      label: '解説',
+      fill: (panel) => appendExplanation(panel, 'correct-answer-explanation', '解説', correctText)
     });
   }
   if (result !== 'wrong' || !wrongExplanation || !hasWrongAnswerInsight(wrongExplanation)) return panels;
@@ -301,63 +303,51 @@ function resultPanels(
   return panels;
 }
 
-let resultTabSequence = 0;
-
-/** Several explanations become tabs; the learner's own answer opens first after a miss. */
-function appendResultTabs(container: HTMLElement, panels: ResultPanel[]): void {
-  if (panels.length <= 1) {
-    panels[0]?.fill(container);
-    return;
+/**
+ * Explanations stack by importance instead of hiding behind tabs: why the right answer is right comes first,
+ * the learner's own answer sits in a shaded box below (folded to a few lines when long), and 補足 opens on demand.
+ */
+function appendResultSections(container: HTMLElement, panels: ResultPanel[]): void {
+  for (const panel of panels) {
+    if (panel.id === 'more') {
+      const more = el('details', 'result-section result-more');
+      more.dataset.panel = panel.id;
+      more.append(el('summary', '', panel.label));
+      panel.fill(more);
+      container.append(more);
+      continue;
+    }
+    const section = el('div', `result-section result-section-${panel.id}`);
+    section.dataset.panel = panel.id;
+    panel.fill(section);
+    if (panel.id === 'picked') foldLongSection(section);
+    container.append(section);
   }
-  const prefix = `result-tab-${++resultTabSequence}`;
-  const initial = Math.max(
-    0,
-    panels.findIndex((panel) => panel.id === 'picked')
-  );
-  const tabs = el('div', 'result-tabs');
-  const list = el('div', 'result-tab-list');
-  list.setAttribute('role', 'tablist');
-  list.setAttribute('aria-label', '解説');
-  const buttons: HTMLButtonElement[] = [];
-  const bodies: HTMLElement[] = [];
+}
 
-  const select = (index: number, focus = false) => {
-    buttons.forEach((tab, tabIndex) => {
-      const selected = tabIndex === index;
-      tab.setAttribute('aria-selected', String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-      bodies[tabIndex].hidden = !selected;
-    });
-    if (focus) buttons[index].focus();
+/** Long confusion notes start folded; the detour button stays outside the fold so it is always reachable. */
+function foldLongSection(section: HTMLElement): void {
+  const detour = section.querySelector<HTMLButtonElement>('.rival-open');
+  const body = el('div', 'result-section-body');
+  body.append(...section.childNodes);
+  const toggle = el('button', 'result-section-toggle', '続きを読む');
+  toggle.type = 'button';
+  toggle.hidden = true;
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.onclick = () => {
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? '閉じる' : '続きを読む';
+    section.classList.toggle('is-folded', !open);
   };
-
-  panels.forEach((panel, index) => {
-    const tab = el('button', 'result-tab', panel.label);
-    tab.type = 'button';
-    tab.id = `${prefix}-${panel.id}`;
-    tab.dataset.panel = panel.id;
-    tab.setAttribute('role', 'tab');
-    tab.setAttribute('aria-controls', `${tab.id}-panel`);
-    tab.onclick = () => select(index);
-    tab.onkeydown = (event) => {
-      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-      event.preventDefault();
-      const step = event.key === 'ArrowRight' ? 1 : -1;
-      select((index + step + panels.length) % panels.length, true);
-    };
-    const body = el('div', 'result-tab-panel');
-    body.id = `${tab.id}-panel`;
-    body.dataset.panel = panel.id;
-    body.setAttribute('role', 'tabpanel');
-    body.setAttribute('aria-labelledby', tab.id);
-    panel.fill(body);
-    buttons.push(tab);
-    bodies.push(body);
-    list.append(tab);
+  section.append(body, toggle);
+  if (detour) section.append(detour);
+  section.classList.add('is-folded');
+  window.requestAnimationFrame(() => {
+    if (!section.isConnected) return;
+    if (body.scrollHeight > body.clientHeight + 4) toggle.hidden = false;
+    else section.classList.remove('is-folded');
   });
-  tabs.append(list, ...bodies);
-  container.append(tabs);
-  select(initial);
 }
 
 function isCorrectChoice(question: Question, choice: string): boolean {

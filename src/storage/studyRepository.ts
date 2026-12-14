@@ -16,6 +16,7 @@ import {
   installedRevision,
   savePackWithAssets,
   deletePackAndAssets,
+  deleteImportedModules,
   validatedPackForStorage,
   recoverStoredPacks,
   packAssetId
@@ -232,6 +233,10 @@ export class StudyRepository {
   async getPackAsset(packId: string, path: string): Promise<StoredPackAsset | undefined> {
     return (await this.data.request<StoredPackAsset>('packAssets', 'readonly', (store) => store.get(packAssetId(packId, path)))) as
       StoredPackAsset | undefined;
+  }
+  async deleteFolderModules(expected: LoopDeckPack[], ids: string[]): Promise<void> {
+    await deleteImportedModules(this.data, expected, ids);
+    notifyPackChanges(this.data.identity);
   }
   async deleteImportedPack(packId: string): Promise<void> {
     await deletePackAndAssets(this.data, packId);

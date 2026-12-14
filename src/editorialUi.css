@@ -689,7 +689,7 @@ body {
 }
 
 .question-prompt {
-  max-width: 780px;
+  max-width: none;
   margin: 0 0 26px;
   color: var(--editorial-ink);
   font-size: clamp(1.7rem, 6vw, 3.15rem);
@@ -700,7 +700,7 @@ body {
 }
 
 .answer-area {
-  max-width: 780px;
+  max-width: none;
   gap: 12px;
 }
 
@@ -744,7 +744,7 @@ body {
 
 .result-area {
   overflow-wrap: anywhere;
-  max-width: 780px;
+  max-width: none;
   margin-top: 16px;
 }
 
@@ -761,7 +761,7 @@ body {
 }
 
 .quiz-next-controls {
-  max-width: 780px;
+  max-width: none;
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
@@ -906,8 +906,11 @@ body {
   grid-template-columns: 1fr;
 }
 
-.import-screen .data-actions .btn.primary {
-  justify-self: start;
+.import-screen :is(.data-actions, .worksheet-card, .authoring-card) > .btn.primary {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  font-size: 1rem;
 }
 
 .v2-danger-zone {
@@ -1158,7 +1161,7 @@ body {
   contain: inline-size;
 }
 
-#app:has(> .bottom-nav) {
+#app:has(> .bottom-nav:not(.module-nav)) {
   height: 100dvh;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -1166,7 +1169,7 @@ body {
   background: var(--editorial-paper);
 }
 
-#app:has(> .bottom-nav) > main.screen {
+#app:has(> .bottom-nav:not(.module-nav)) > main.screen {
   min-height: 0;
   height: 100%;
   overflow-y: auto;
@@ -1210,10 +1213,6 @@ body {
   .v2-quiz-tools .icon-button-mark {
     width: 18px;
     height: 18px;
-  }
-
-  .import-screen .authoring-card .btn.primary {
-    width: 100%;
   }
 }
 
@@ -4336,10 +4335,6 @@ summary:focus-visible {
     right: 16px;
   }
 
-  .home-screen .toolbar {
-    max-width: 620px;
-  }
-
   .home-screen .search-grid > .empty-state,
   .home-screen .folder-list > .empty-state {
     grid-column: 1 / -1;
@@ -4402,4 +4397,87 @@ summary:focus-visible {
   .screen {
     width: min(1200px, 100%);
   }
+}
+
+/* ==== Alignment pass (iPad, desktop) ====
+   Every row on a screen shares one right edge, and collapsed folders take no empty space. */
+.home-screen .folder-content:not(.open) {
+  display: none !important;
+}
+
+.home-screen .folder-head .folder-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-screen .folder-head .folder-count::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--motion-fast, 0.15s) ease;
+}
+
+.home-screen .folder-head[aria-expanded='false'] .folder-count::after {
+  transform: rotate(-45deg);
+}
+
+/* PDF print card: the hint needs the same breathing room above the button as the other cards. */
+.worksheet-card > .hint + .btn {
+  margin-top: 12px;
+}
+
+@media (min-width: 700px) {
+  /* Cards fill the row instead of leaving a gap at the right edge. */
+  .home-screen .folder-content.open:not(.shelf),
+  .home-screen .search-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+    gap: 12px;
+  }
+
+  /* The 4px inset keeps focus rings and shadows visible; pull it back so card edges meet the page edge. */
+  .home-screen .folder-content.open:not(.shelf) {
+    width: auto;
+    max-width: none;
+    margin-inline: -4px !important;
+  }
+
+  .home-screen .folder-content.open:not(.shelf) .module-card,
+  .home-screen .search-grid .module-card {
+    width: auto;
+    min-width: 0;
+  }
+}
+
+.import-folder {
+  border-top: 1px solid var(--editorial-line);
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+
+.import-folder summary {
+  cursor: pointer;
+  padding-block: 12px;
+  font-weight: var(--weight-bold);
+}
+
+.import-module {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.import-module .btn {
+  text-align: left;
+  white-space: normal;
+  min-width: 0;
+}
+
+.import-module small {
+  white-space: nowrap;
 }

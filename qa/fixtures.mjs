@@ -46,3 +46,14 @@ export async function seed(page, volume = true) {
     localStorage.setItem('loopdeck3.diagnostics', JSON.stringify(Array.from({ length: 200 }, (_, i) => ({ id: `qa-${i}`, timestamp: new Date().toISOString(), level: 'info', area: 'qa-fixture', detail: longText.repeat(2) }))));
   }, { data, longText });
 }
+
+/** 進め方と表示: a sheet on phones and tablets in portrait, always open beside the pickers on wide screens. */
+export async function openStudySettings(page) {
+  const customize = page.locator('.v2-customize');
+  if (await customize.isVisible()) await customize.click();
+}
+
+export async function closeStudySettings(page) {
+  const done = page.getByRole('button', { name: '完了', exact: true });
+  if (await done.isVisible()) await done.click();
+}

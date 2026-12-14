@@ -15,10 +15,14 @@ import { renderDebugLogScreen } from '../screens/debugLogScreen';
 import { disposeInlineQuizzes } from '../screens/inlineQuiz';
 import { disposeFlashcardSessions } from '../screens/flashcardSession';
 import { isBottomNavSection, renderBottomNav } from '../ui/bottomNav';
+import { renderLibraryTree } from '../ui/libraryTree';
 import { renderLoading } from '../ui/loading';
 import { RouteRenderCoordinator, type RouteRenderLease } from '../ui/routeRenderGuard';
-import { navigationFor, parseRoute, routeHash, type AppRoute, type ScreenContext, type Navigation } from './context';
+import { navigationFor, parseRoute, routeHash, type AppRoute, type ScreenContext } from './context';
 import { renderStartupError } from './errorView';
+
+/** Same breakpoint as wideScreens.css: the sidebar layouts start here. */
+const WIDE_LAYOUT_QUERY = '(min-width: 1024px)';
 
 type CatalogLoader = () => Promise<ResolvedPackView>;
 interface ApplicationDependencies {
@@ -202,7 +206,7 @@ export class StudyApplication {
           renderDebugLogScreen(context);
           break;
       }
-      if (current()) this.appendShell(route, context.navigation);
+      if (current()) this.appendShell(route, context);
     } finally {
       window.clearTimeout(timer);
       this.timers.delete(timer);
@@ -213,10 +217,41 @@ export class StudyApplication {
     }
   }
 
-  private appendShell(route: AppRoute, navigation: Navigation): void {
-    if (route.name === 'module' || route.name === 'today' || route.name === 'exam' || route.name === 'debugLog') return;
-    this.root.append(
-      renderBottomNav(isBottomNavSection(route.name) ? route.name : undefined, navigation)
-    );
+  private appendShell(route: AppRoute, context: ScreenContext): void {
+    if (route.name === 'today' || route.name === 'exam' || route.name === 'debugLog') return;
+    const { navigation } = context;
+    const nav = renderBottomNav(isBottomNavSection(route.name) ? route.name : undefined, navigation);
+    // A module keeps its own start bar on phones; the sidebar appears from the wide layout up.
+    if (route.name === 'module') {
+      nav.classList.add('module-nav');
+      // Show where the module lives without disabling the way back to it.
+      nav.querySelector('.bottom-nav-item')?.classList.add('active', 'is-parent');
+    }
+    this.root.append(nav);
+    this.attachLibraryTree(nav, route, context);
+  }
+
+  /** The wide sidebar lists every folder; phones never build it, until the window widens. */
+  private attachLibraryTree(nav: HTMLElement, route: AppRoute, context: ScreenContext): void {
+    if (typeof matchMedia !== 'function') return;
+    const wide = matchMedia(WIDE_LAYOUT_QUERY);
+    const attach = () => {
+      if (!nav.isConnected) {
+        wide.removeEventListener('change', attach);
+        return;
+      }
+      if (!wide.matches || nav.querySelector('.library-tree')) return;
+      nav.append(
+        renderLibraryTree({
+          catalog: context.catalog,
+          currentModuleId: route.name === 'module' ? route.moduleId : undefined,
+          openModule: context.navigation.module,
+          openToday: context.navigation.today,
+          loadCards: () => context.store.getReviewCards()
+        })
+      );
+    };
+    attach();
+    wide.addEventListener('change', attach);
   }
 }
