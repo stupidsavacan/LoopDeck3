@@ -237,6 +237,32 @@
     color: var(--editorial-ink);
   }
 
+  /* Organizing hides the sidebar and gives the page the whole width, with its action bar at the bottom
+     (as a grid child it would otherwise fill the sidebar's column, top to bottom). */
+  /* Doubled :has() so it also outranks the tablet rail's later column rule. */
+  #app:has(> .bottom-nav):has(> .organize-bar) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  #app:has(> .organize-bar) > main.screen {
+    grid-column: 1;
+    width: min(1000px, 100%);
+    margin: 0 auto;
+  }
+
+  #app > .organize-bar {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: end;
+    width: min(520px, calc(100% - 32px));
+    margin: 0 auto calc(16px + var(--safe-bottom, 0px));
+  }
+
+  .home-screen.is-organizing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   /* A study session takes the whole window. */
   #app:has(.quiz-mount > .quiz-card:not(.done)),
   #app:has(.quiz-mount > .flashcard-session) {
@@ -866,6 +892,12 @@
     grid-row: 4;
   }
 
+  /* Until a session starts the mount is empty; as a grid item it would still stretch over its row
+     and swallow taps meant for the controls beside it. */
+  .module-screen > .quiz-mount:empty {
+    display: none;
+  }
+
   /* A running session spans the window; its cover is hidden by the base rules. */
   .module-screen:has(.quiz-mount > .quiz-card:not(.done)),
   .module-screen:has(.quiz-mount > .flashcard-session) {
@@ -1148,6 +1180,11 @@
 
   .module-screen > .module-conditions-column {
     grid-row: 4;
+  }
+
+  /* The conditions took row 4 here, so the session goes below them, never on top. */
+  .module-screen > .quiz-mount {
+    grid-row: 5;
   }
 
   .module-screen > .module-start-panel {

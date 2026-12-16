@@ -10,6 +10,7 @@ import { createSession, missedSessionQuestions, restartSession, type QuizSession
 import { getActiveQuestions } from '../packs/packResolver';
 
 import { button, clear, el, toast } from '../ui/dom';
+import { keepBottomNav } from '../ui/bottomNav';
 import { appendIconLabel } from '../ui/icons';
 import { renderInlineQuiz } from './inlineQuiz';
 
@@ -120,7 +121,8 @@ export async function renderReviewCenter(context: ScreenContext): Promise<void> 
   hero.append(scopeActions);
 
   function rerender(): void {
-    void renderReviewCenter(context);
+    const restoreNav = keepBottomNav(root, isCurrent);
+    void renderReviewCenter(context).then(restoreNav);
   }
 
   function startReviewSession(items: Question[], title: string, moduleId = 'review-all', limit = 20, shuffle = true): void {

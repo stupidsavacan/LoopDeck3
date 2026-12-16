@@ -419,6 +419,47 @@ for (const [width, height] of sizes) test(`matrix ${width}x${height}`, async ({ 
   }
 });
 
+/** Every visible control whose centre a tap would not reach (something else is on top of it). */
+async function blockedControls(page) {
+  return page.evaluate(() => [...document.querySelectorAll('main button, main select, main input, main label, nav button')].flatMap(control => {
+    const rect = control.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2 || control.closest('[hidden], details:not([open]) > :not(summary), dialog:not([open])')) return [];
+    const x = rect.left + rect.width / 2, y = rect.top + Math.min(rect.height / 2, 20);
+    if (y < 0 || y > innerHeight) return [];
+    for (let n = control.parentElement; n; n = n.parentElement) {
+      const r = n.getBoundingClientRect(), o = getComputedStyle(n).overflowY;
+      if (o !== 'visible' && (y < r.top || y > r.bottom)) return [];
+    }
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || control.contains(hit) || hit.closest('label')?.contains(control)) return [];
+    for (let n = hit; n; n = n.parentElement) if (['fixed', 'sticky'].includes(getComputedStyle(n).position)) return [];
+    return [`${control.tagName}.${control.className} covered by ${hit.tagName}.${hit.className}`];
+  }));
+}
+
+test('tablet landscape: every module control takes a tap, and a session keeps the side panel', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  if (!process.env.QA_BASE_URL) await page.route(/^https?:/, route => route.abort());
+  await go(page, 'module/history');
+  await expect(page.locator('.v2-settings-inline .v2-toggle-groups')).toHaveCount(1);
+  expect(await blockedControls(page)).toEqual([]);
+  const shuffle = page.getByRole('switch', { name: /シャッフル/ });
+  const before = await shuffle.isChecked();
+  await page.locator('.v2-settings-inline .check-label', { hasText: 'シャッフル' }).tap();
+  await expect(shuffle).toBeChecked({ checked: !before });
+  await page.locator('.v2-start').first().tap();
+  await expect(page.locator('.question-prompt')).toBeVisible();
+  await page.getByRole('button', { name: '学習を中断' }).tap();
+  await expect(page.locator('.module-conditions-column')).toBeVisible();
+  await expect(page.locator('#app > .bottom-nav .library-tree')).toHaveCount(1);
+  expect(await blockedControls(page)).toEqual([]);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 test('concurrent answers from two tabs preserve both review updates', async ({ page }) => {
   await go(page, 'home'); await seed(page, false);
   const other = await page.context().newPage();
