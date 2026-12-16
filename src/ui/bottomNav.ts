@@ -53,3 +53,15 @@ export function renderBottomNav(current: BottomNavSection | undefined, targets: 
 
   return nav;
 }
+
+/**
+ * A screen that redraws itself (after a session ends, or a scope switch) clears the whole root,
+ * navigation included; only a route change builds the navigation again. Call this before the redraw
+ * and the returned function after it to put the same navigation (and sidebar) back.
+ */
+export function keepBottomNav(root: HTMLElement, isCurrent: () => boolean): () => void {
+  const nav = root.querySelector<HTMLElement>(':scope > .bottom-nav');
+  return () => {
+    if (nav && isCurrent() && !nav.isConnected) root.append(nav);
+  };
+}

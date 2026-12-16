@@ -37,6 +37,7 @@ import { button, clear, el, toast } from '../ui/dom';
 import { appendIconLabel, createUiIcon, iconNameForModule } from '../ui/icons';
 import type { SessionNextSteps } from '../ui/inlineQuizView';
 import { moduleMeta } from '../ui/modulePresentation';
+import { keepBottomNav } from '../ui/bottomNav';
 import { renderInlineQuiz, disposeInlineQuizzes } from './inlineQuiz';
 import { renderFlashcardSession, disposeFlashcardSessions } from './flashcardSession';
 import { AUTO_RESUME_KEY } from '../storage/libraryState';
@@ -357,7 +358,8 @@ export async function renderModuleScreen(context: ScreenContext & { moduleId: st
   const quizMount = el('div', 'quiz-mount');
 
   function rerender(): void {
-    void renderModuleScreen(context);
+    const restoreNav = keepBottomNav(root, isCurrent);
+    void renderModuleScreen(context).then(restoreNav);
   }
 
   function mountSession(session: QuizSession): void {
