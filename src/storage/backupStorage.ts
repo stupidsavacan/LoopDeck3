@@ -29,6 +29,24 @@ function staleIncomingCards(current: readonly ReviewCard[], incoming: readonly R
   return stale;
 }
 
+const cardKey = (card: ReviewCard): string => JSON.stringify([card.questionId, card.questionMode ?? 'as_stored']);
+
+function updatedTime(card: ReviewCard): number {
+  const time = Date.parse(card.updatedAt);
+  return Number.isFinite(time) ? time : 0;
+}
+
+/** Incoming cards that would roll back a schedule this device has advanced since the backup was taken. */
+function staleIncomingCards(current: readonly ReviewCard[], incoming: readonly ReviewCard[]): Set<string> {
+  const local = new Map(current.map((card) => [cardKey(card), card]));
+  const stale = new Set<string>();
+  for (const card of incoming) {
+    const existing = local.get(cardKey(card));
+    if (existing && updatedTime(existing) > updatedTime(card)) stale.add(cardKey(card));
+  }
+  return stale;
+}
+
 function mergedRows<T>(current: T[], incoming: T[], key: (row: T) => string): T[] {
   return [...new Map([...current, ...incoming].map((row) => [key(row), row])).values()];
 }
