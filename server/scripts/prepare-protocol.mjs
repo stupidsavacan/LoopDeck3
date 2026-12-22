@@ -1,13 +1,10 @@
 import {build} from 'esbuild';
-import {readFile,writeFile,mkdir,access} from 'node:fs/promises';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 const root=fileURLToPath(new URL('../../',import.meta.url)),target=fileURLToPath(new URL('../generated/',import.meta.url));
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
-let canonical=false;
-try{const pkg=JSON.parse(await readFile(resolve(root,'package.json'),'utf8'));await access(resolve(root,'src/packs/zipImporter.ts'));canonical=pkg.name==='loopdeck3';}catch{}
-if(!canonical){const manifest=JSON.parse(await readFile(resolve(target,'protocol.json'),'utf8'));if(hash(await readFile(resolve(target,'pack-protocol.mjs')))!==manifest.bundleSha256)throw new Error('Shared protocol bundle checksum mismatch. Rebuild from the LoopDeck3 repository.');console.log('Verified versioned Pack protocol bundle (standalone Sites checkout).');process.exit(0);}
 await mkdir(target,{recursive:true});
 const result=await build({absWorkingDir:root,stdin:{contents:"export {contentFingerprint,sha256} from './src/packs/contentFingerprint'; export {importLoopDeckZip} from './src/packs/zipImporter'; export {inspectZipSafety} from './src/packs/zipSafety';",resolveDir:root,sourcefile:'cloud-protocol-entry.ts',loader:'ts'},outfile:resolve(target,'pack-protocol.mjs'),bundle:true,format:'esm',platform:'browser',target:'es2022',metafile:true,sourcemap:'external',sourcesContent:true,legalComments:'eof'});
 // Normalize only EOF license comments; leave executable code and source-map lines intact.

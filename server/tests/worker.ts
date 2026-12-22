@@ -1,7 +1,7 @@
 import { syncApi, maintenance } from '../lib/sync-api';
 export default {
   async fetch(request: Request, env: any, ctx: ExecutionContext) {
-    // This worker is bundled only by the local test harness, never by Sites.
+    // This worker is bundled only by the local test harness, never deployed.
     if (new URL(request.url).pathname === '/__test/gc') {
       const bucket = new Proxy(env.BUCKET, {
         get(target, key) {
