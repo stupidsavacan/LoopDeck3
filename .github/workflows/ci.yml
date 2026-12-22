@@ -65,22 +65,10 @@ jobs:
         run: |
           node -e "const lock=require('./package-lock.json'); const bad=Object.entries(lock.packages||{}).flatMap(([name,p])=>p&&p.resolved&&!p.resolved.startsWith('https://registry.npmjs.org/')?[[name,p.resolved]]:[]); if(bad.length){console.error('Unexpected registry entries:',bad); process.exit(1)}"
 
-      - name: Show installed tool versions
-        run: |
-          node --version
-          npm --version
-          npx vite --version
-          npx vitest --version
-
-
-      - name: Check TypeScript
-        run: npm run lint
-
-
       - name: Run web tests
         run: npm test
 
-      - name: Build LoopDeck web assets
+      - name: Type-check and build LoopDeck web assets
         run: npm run build
 
       - name: Build single-file LoopDeck HTML

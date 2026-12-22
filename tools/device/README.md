@@ -12,7 +12,7 @@ npm run device -- <command> [options]      # or: node scripts/ldev.mjs <command>
 its own directory, published by atomic rename; an existing build is never replaced or deleted
 while another invocation might be loading it (stale directories older than a day are pruned, with
 every removal path validated to be inside that root). Type checking and tests run in
-`npm run lint` / `npm run typecheck` (`tsconfig.device.json`) and `npm test` (`tests/device*.test.ts`).
+`npm run typecheck` (`tsconfig.device.json`) and `npm test` (`tests/device*.test.ts`).
 
 Fixed targets: package `com.loopdeck3.app.debug`, component
 `com.loopdeck3.app.debug/com.loopdeck3.app.MainActivity`, page

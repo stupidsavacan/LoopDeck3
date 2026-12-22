@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ModuleInfo, Question } from '../src/core/models';
 import { createSession } from '../src/core/sessionEngine';
 import { renderInlineQuiz } from '../src/screens/inlineQuiz';
@@ -18,8 +18,13 @@ function inputQuestion(id: string, answer: string): Question {
   return { id, moduleId: moduleInfo.id, type: 'input', prompt: '問題', answer, explanation: '解説' };
 }
 
-function settle(): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, 50));
+/** The review line is appended last, once the answer is saved. */
+function savedResult(container: HTMLElement): Promise<HTMLElement> {
+  return vi.waitFor(() => {
+    const result = container.querySelector<HTMLElement>('.result');
+    if (!result?.querySelector('.review-schedule')) throw new Error('The answer is not saved yet.');
+    return result;
+  }, { timeout: 4000 });
 }
 
 function render(question: Question): HTMLElement {
@@ -38,8 +43,7 @@ async function answer(container: HTMLElement, typed: string): Promise<HTMLElemen
   const input = container.querySelector<HTMLInputElement>('input.text-input')!;
   input.value = typed;
   [...container.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent === '回答する')!.click();
-  await settle();
-  return container.querySelector<HTMLElement>('.result')!;
+  return savedResult(container);
 }
 
 describe('inline quiz sentence diff', () => {
@@ -90,8 +94,7 @@ describe('inline quiz sentence diff', () => {
 
     const revealed = render(inputQuestion('diff-revealed', 'I have just finished lunch.'));
     revealed.querySelector<HTMLButtonElement>('button[aria-label="答えを見る"]')!.click();
-    await settle();
-    const result = revealed.querySelector<HTMLElement>('.result')!;
+    const result = await savedResult(revealed);
     expect(result.textContent).toContain('答え表示');
     expect(result.querySelector('.sentence-diff')).toBeNull();
   });

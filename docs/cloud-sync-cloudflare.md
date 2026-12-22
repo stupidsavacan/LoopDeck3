@@ -51,7 +51,7 @@ R2を初めて使うときは、ダッシュボードでR2のサブスクリプ�
 
 [.github/workflows/deploy-cloudflare.yml](../.github/workflows/deploy-cloudflare.yml) が、mainへのpush（PRのマージ）のたびに動く。
 
-- **Web（`app`）**: 毎回デプロイする。`npm run lint`・`npm test`・`npm run build` が通ったときだけ、`dist/` を公開する
+- **Web（`app`）**: 毎回デプロイする。`npm test` と `npm run build`（型検査を含む）が通ったときだけ、`dist/` を公開する
 - **同期API（`sync`）**: `server/` 以下、または同期APIに同梱するプロトコルの元ファイル（[protocol.json](../server/generated/protocol.json) の `sources`）が変わったときだけデプロイする。デプロイ前にサーバーの型検査と `npm run test:cloud-server` を通す。続けて `d1 migrations apply --remote` を実行する（未適用のマイグレーションがなければ何もしない）。同期APIを先に公開し、成功したらWebを公開する
 - デプロイは同時に1つだけ動く。後から来たものは前の完了を待つ
 - Actionsタブの「Deploy to Cloudflare」から手動でも実行できる（`deploy_sync` にチェックを入れると同期APIも公開する）
@@ -96,4 +96,12 @@ APIトークンの値はチャットやファイルに貼らず、GitHubのSecre
    - 新しい接続先にない共有教材は、初回コピーとして送る
    - Androidは新しいAPKで接続先が変わると、ログイン画面に戻る
 
-同期の一時停止（[cloud-sync-pause.md](cloud-sync-pause.md)）の解除は別の操作。`VITE_CLOUD_SYNC_ENABLED=true` と `-PcloudSyncEnabled=true` でビルドしたときだけ、上記が動く。
+## 同期を止めるとき
+
+同期は既定で有効。止めるときは次の3か所を変えて公開し直す。どれも端末の教材・学習記録・未送信データを消さない。
+
+- Web・単体HTML: `VITE_CLOUD_SYNC_ENABLED=false` でビルドする
+- Android: `android/gradle.properties` の `cloudSyncEnabled=false`。通信用のブリッジを公開せず、予約済みの通信も始めない
+- サーバー: `wrangler.sync.jsonc` の `SYNC_ENABLED` を `true` 以外にする。`/api/v1/*` が503 `sync_disabled` を返す
+
+配布済みのAPKとHTMLは後から変えられないため、すべての通信をすぐ止めるにはサーバー側を止める。

@@ -35,9 +35,7 @@ jobs:
       - name: Install web dependencies
         run: npm ci --include=dev
 
-      - name: Test web app
-        run: npm test
-
+      # Unit and browser tests run in ci.yml.
       - name: Build web assets
         run: npm run build:single
 

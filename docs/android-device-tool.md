@@ -60,35 +60,3 @@ starts, forward ownership and cleanup, restoration failures leaving the session 
 sockets/pages, UI null-root retries, coordinate mapping (inset, landscape, out of range), swipe
 clipping, state hashing (order, type tags, single transaction, bounds) and incomplete-state
 comparison, offline compare/artifact checks, and bootstrap build safety. They do not operate a phone.
-
-### Physical acceptance: 2026-10-11
-
-Verified on moto g13 / Android 14, installed `0.3.1-debug` (versionCode 3001):
-
-- `prepare` → `attach` connected to the pinned debug process, then disconnected without closing the app.
-  Ambiguous same-URL pages were refused and the newly allocated forward was removed. An explicit
-  debug-only `lifecycle relaunch` resolved the pre-existing duplicate Activities. Resume now uses
-  launcher flags to reuse the task.
-- `npm run qa:android -- --serial <serial> --session <ignored-directory>` passed all 16 faces of
-  the existing eight-card overflow fixture. Native flips, visible-face-only long-content scrolling,
-  KNOWN/AGAIN swipes, result counts, portrait/landscape refitting and lifecycle persistence passed.
-  The fixture intentionally writes QA material and learning results to the debug database.
-- Baseline, background/resume and process-relaunch evidence were all PASS: 76 records with the same
-  canonical SHA-256. A separate check changed only the QA pack title, detected `different`, restored
-  it, and detected `same` again.
-- A native tap in landscape opened `com.google.android.documentsui`. Exact resource-id selection
-  opened its search UI. BACK cancelled search and the picker; the app's import screen returned
-  with no file selected. This checks picker observation/navigation/cancellation, not a full native
-  file import or save dialog workflow.
-- Both acceptance sessions finished CLEAN after restoration was read back; owned forwards and
-  temporary UI XML were removed. A transient ADB disconnect during an additional UI inspection
-  was refused, and retry after reconnection succeeded. Session-local locking does not prevent
-  other software or the user from subsequently changing device settings.
-- `ldev artifacts --apk LoopDeck3.apk --html LoopDeck3.html` confirmed byte-for-byte equality of
-  the local APK's embedded HTML (6,053,011 bytes). This offline check does not establish the
-  installed APK identity.
-
-Raw evidence remains in ignored `qa-results/android`; no screenshots, account labels, device
-identifiers or logs are included in this change. Host validation passed `npm run verify`
-(619 tests, lint/typecheck and production build) and `npm run qa:chrome` (56 checks).
-Android release builds cannot be observed through the debug CDP path and are not covered.

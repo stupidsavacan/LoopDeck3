@@ -15,7 +15,9 @@ qa-results/
 qa-report/
 qa-report-web/
 
-/.codex-code-map.json
+# Local agent worktrees and generated study material
+.claude/worktrees/
+/output/
 
 LoopDeck3.apk
 SHA256SUMS.txt

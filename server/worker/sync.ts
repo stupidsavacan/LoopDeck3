@@ -1,9 +1,6 @@
 import { syncApi, maintenance, type SyncEnv } from '../lib/sync-api';
 
-/**
- * Sync API only, for a plain Cloudflare Workers deployment (wrangler.sync.jsonc).
- * The Sites build (worker/index.ts) also serves the Next.js status page; this entry does not.
- */
+/** Entry of the Cloudflare Worker (wrangler.sync.jsonc). */
 export default {
   fetch(request: Request, env: SyncEnv, ctx: ExecutionContext) {
     if (new URL(request.url).pathname.startsWith('/api/v1/')) return syncApi(request, env, ctx);

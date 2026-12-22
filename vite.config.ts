@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -35,6 +36,8 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173
     },
+    // Without this, vitest also runs the copies under .claude/worktrees.
+    test: { dir: 'tests' },
     build: {
       outDir: singleHtml ? 'dist-single' : 'dist',
       cssCodeSplit: singleHtml ? false : undefined,
