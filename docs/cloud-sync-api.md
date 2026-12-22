@@ -1,10 +1,6 @@
 # Pack同期API v1
 
-公開先: https://sync.loopdeck3.workers.dev （2026-12-11、自分のCloudflare無料プラン）。旧公開先 https://loopdeck3-sync-20261022.salmon1124.chatgpt.site はSites有料化まで。教材操作はBearer認証必須。
-
-Phase 1/2実験サイトの `/api/*` とは別プロトコル・別データで運用する。
-
-Sitesの有料化に伴い、自分のCloudflare（Workers Free＋D1＋R2）へ移す。手順と無料枠向けの軽量検証は [cloud-sync-cloudflare.md](cloud-sync-cloudflare.md) を参照。
+公開先: https://sync.loopdeck3.workers.dev 。教材操作はBearer認証必須。運用と無料枠向けの軽量検証は [cloud-sync-cloudflare.md](cloud-sync-cloudflare.md) を参照。
 
 | メソッド・パス                                     | 入力                                       | 成功                                          |
 | -------------------------------------------------- | ------------------------------------------ | --------------------------------------------- |
@@ -46,6 +42,5 @@ DBにあるファイルがR2にない場合は503 storage_inconsistentと障害�
 
 ALLOWED_ORIGINSは完全一致。Androidにはhttps://appassets.androidplatform.netを指定する。ALLOW_NULL_ORIGIN=trueのときだけOrigin:nullを許可。nullはfile://の身元証明ではなくsandbox iframe等も使うため、Bearer認証を必須とする。Cookie認証やAllow-Credentialsは使わない。
 OPTIONSはGET/POST、Authorization/Content-Type/Idempotency-Key/X-Content-Fingerprint/X-Content-SHA256/If-None-Matchのみ許可。
-外部HTML/APKにはSites側の公開設定も必要。SitesのChatGPTログインと本APIのBearer認証は別の制約。公開Sitesの外部到達・32 MiB試験は未実施。
 
 エラーは `{error:code}`。401認証、403オリジン/プリフライト、409操作ID流用、412初回作成競合、413容量、415形式、422教材/画像/CRC、429頻度、503未設定/保存不整合。

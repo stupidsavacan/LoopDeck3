@@ -83,15 +83,12 @@ jobs:
 
       - run: npm ci --include=dev
 
-      - name: Check TypeScript
-        run: npm run lint
-
       - name: Run web tests
         run: npm test
 
       # Same as `npm run deploy:web` minus the upload: typecheck + vite build into dist/.
       # No VITE_* variables are needed: cloud sync is on unless VITE_CLOUD_SYNC_ENABLED=false.
-      - name: Build web assets
+      - name: Type-check and build web assets
         run: npm run build
 
       - uses: actions/upload-artifact@v7

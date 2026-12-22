@@ -13,6 +13,7 @@
     "resolveJsonModule": true,
     "noUnusedLocals": true,
     "noFallthroughCasesInSwitch": true,
+    "allowUnreachableCode": false,
     "sourceMap": false,
     "rootDir": "tools/device",
     "outDir": "qa-results/device-cli"
